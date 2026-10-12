@@ -4,8 +4,7 @@
 #include <iostream>
 #include <cstdlib>
 #include <ctime>
-#include "matplotlibcpp.h"
-namespace plt = matplotlibcpp;
+#include <fstream>
 
 using namespace std;
 
@@ -109,7 +108,7 @@ public:
 
 		random_init();
 
-		for (unsigned n = 0; n < 10000; n++) {
+		for (unsigned n = 0; n < 1000000; n++) {
 			for (unsigned m = 0; m < X.size(); m++) {
 				auto x = X[m];
 				auto layers = eval_with_layers(x);
@@ -159,7 +158,7 @@ int main() {
 
 	cout << res[0] << endl;
 
-	NeuralNetwork<1, 5, 1> n2(false);
+	NeuralNetwork<1, 7, 1> n2(false);
 
 	vector<array<float, 1>> X;
 	vector<array<float, 1>> Y;
@@ -174,17 +173,10 @@ int main() {
 
 	auto res2 = n2.eval(X);
 
-	for (auto r: res2)
-		cout << r[0] << endl;
-
-	
-    std::vector<double> x, f;
+	std::ofstream out("datos.csv");
+	unsigned j = 0;
     for (double i = -1; i < 1.025; i += 0.025) {
-        x.push_back(i);
-        f.push_back(i*i*i - i*i + 1);
-    }
-    plt::plot(x, f);
-    plt::title("x^3 - x^2 + 1");
-    plt::grid(true);
-    plt::show();
+        out << i << "," << i*i*i - i*i + 1 << "," << res2[j][0] << "\n";
+		j++;
+	}
 }
