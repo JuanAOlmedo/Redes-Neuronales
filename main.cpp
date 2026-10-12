@@ -40,6 +40,7 @@ public:
 		b1 = new_b1;
 	}
 
+	// Devuelve el resultado que predice la red para un conjunto de entradas
 	vector<array<float, outputs>> eval(const vector<array<float, inputs>> &input) const {
 		vector<array<float, outputs>> output;
 		output.reserve(input.size());
@@ -50,10 +51,12 @@ public:
 		return output;
 	}
 
+	// Devuelve el resultado que predice la red para una entrada
 	array<float, outputs> eval(const array<float, inputs> &input) const {
 		return eval_with_layers(input).output;
 	}
 
+	// Idéntico a eval, solo que devuelve valores de la capa oculta
 	eval_type eval_with_layers(const array<float, inputs> &input) const {
 		array<float, hidden_neurons> hidden_layer({0});
 		array<float, outputs> output({0});
@@ -79,6 +82,7 @@ public:
 		return {hidden_layer, output};
 	}
 
+	// Inicializa todos los pesos en valores aleatorios en el rango [-0.05, 0.05]
 	void random_init() {
 		std::srand(std::time({}));
 		
@@ -96,7 +100,13 @@ public:
 			b1[i] = (double) std::rand() / RAND_MAX / 10.0 - 0.05;
  	}
 
-	void train(const vector<array<float, inputs>> &X, const vector<array<float, outputs>> &Y) {
+	// Entrena la red en base a un conjunto de datos con el valor esperado
+	// y con un máximo de iteraciones.
+	void train(
+			const vector<array<float, inputs>> &X,
+			const vector<array<float, outputs>> &Y,
+			unsigned max_it
+		) {
 		if (X.size() != Y.size())
 			return;
 
@@ -105,14 +115,18 @@ public:
 		array<float, hidden_neurons> delta_hidden;
 		array<float, outputs> delta_outputs;
 		
-
 		random_init();
 
-		for (unsigned n = 0; n < 1000000; n++) {
+		// Algoritmo de Backpropagation
+		// Basado en el libro Machine Learning de Mitchell
+		for (unsigned n = 0; n < max_it; n++) {
 			for (unsigned m = 0; m < X.size(); m++) {
-				auto x = X[m];
+				const auto &x = X[m];
+
+				// Cómputo del resultado calculado por la red actual
 				auto layers = eval_with_layers(x);
 				
+				// Cómputo de derivadas
 				for (unsigned j = 0; j < outputs; j++) {
 					delta_outputs[j] = layers.output[j] - Y[m][j];
 					if (classifier)
@@ -128,6 +142,7 @@ public:
 					delta_hidden[j] *= layers.hidden_layer[j] * (1 - layers.hidden_layer[j]);
 				}
 
+				// Actualización de pesos de primera capa
 				for (unsigned i = 0; i < inputs; i++)
 					for (unsigned j = 0; j < hidden_neurons; j++)
 						w0[i][j] -= nabla * delta_hidden[j] * x[i];
@@ -135,6 +150,7 @@ public:
 				for (unsigned i = 0; i < hidden_neurons; i++)
 					b0[i] -= nabla * delta_hidden[i];
 
+				// Actualización de pesos de segunda capa
 				for (unsigned i = 0; i < hidden_neurons; i++)
 					for (unsigned j = 0; j < outputs; j++)
 						w1[i][j] -= nabla * delta_outputs[j] * layers.hidden_layer[i];
@@ -148,35 +164,51 @@ public:
 
 
 int main() {
-	NeuralNetwork<2, 2, 1> n(true);
-	array<float, 2> weights1({10, 10});
-	array<float, 1> weights2({10});
-	array<float, 1> weights3({-10});
+	/* Implementación de una red neuronal que calcula la operación XOR
+		NeuralNetwork<2, 2, 1> n(true);
+		array<float, 2> weights1({10, 10});
+		array<float, 1> weights2({10});
+		array<float, 1> weights3({-10});
 
-	n.set_weights({weights1, weights1}, {weights2, weights3}, {-5, -15}, {-5});
-	auto res = n.eval({0, 0});
+		n.set_weights({weights1, weights1}, {weights2, weights3}, {-5, -15}, {-5});
+		auto res = n.eval({0, 0});
 
-	cout << res[0] << endl;
+		cout << res[0] << endl;
+	*/
 
-	NeuralNetwork<1, 7, 1> n2(false);
+	float min = -1,
+		  max = 1,
+		  points = 40;
+
+	NeuralNetwork<1, 3, 1> n(false);
 
 	vector<array<float, 1>> X;
 	vector<array<float, 1>> Y;
 
-	for (float i = -1; i < 1.025; i += 0.025) {
-		float x = i;
+	float step = (max - min) / points;
+	for (float x = min; x <= max; x += step) {
 		X.push_back({x});
 		Y.push_back({x * x * x - x * x + 1});
 	}
 
-	n2.train(X, Y);
-
-	auto res2 = n2.eval(X);
-
 	std::ofstream out("datos.csv");
-	unsigned j = 0;
-    for (double i = -1; i < 1.025; i += 0.025) {
-        out << i << "," << i*i*i - i*i + 1 << "," << res2[j][0] << "\n";
-		j++;
+
+	vector<vector<array<float, 1>>> res;
+
+	for (unsigned its = 100; its < 100001; its *= 10) {
+		n.train(X, Y, its);
+
+		res.push_back(n.eval(X));
+	}
+
+	unsigned i = 0;
+	for (double x = min; x <= max; x += step, i++) {
+		out << x << "," << x * x * x - x * x + 1;
+
+		for (const auto &r: res) {
+			out << "," << r[i][0];
+		}
+
+		out << endl;
 	}
 }
