@@ -5,10 +5,65 @@
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
+#include <algorithm>
+#include <random>
+#include <concepts>
 
 using namespace std;
 
-template <unsigned inputs, unsigned hidden_neurons, unsigned outputs>
+template <typename S>
+concept Function = requires(const S &s, float x) {
+    { s(x) } -> std::convertible_to<float>;
+    { s.derivative(x, x) } -> std::convertible_to<float>;
+};
+
+struct Logistic {
+  float operator()(float x) const {
+    return 1 / (1 + exp(-x));
+  }
+
+  float derivative(float x, float eval_x) const {
+    return eval_x * (1 - eval_x);
+  }
+};
+
+struct TanH {
+  float operator()(float x) const {
+    double x_x = x * x;
+
+    return
+      x * (1.14393 + (
+        x_x * (-0.169472 + (
+          x_x * (0.0301283 + (
+            x_x * (-0.0054199 + (
+              x_x * (0.000976134 + (
+                -0.000175825 * x_x
+              ))
+            ))
+          ))
+        ))
+      ));
+  }
+
+  float derivative(float x, float eval_x) const {
+    double x_x = x * x;
+
+    return 1.14393 + (
+      x_x * (-0.508415 + (
+        x_x * (0.150641 + (
+          x_x * (-0.0379393 + (
+            x_x * (0.0087852 + (
+              x_x * -0.00193407
+            ))
+          ))
+        ))
+      ))
+    );
+  }
+};
+
+template <unsigned inputs, unsigned hidden_neurons, unsigned outputs, typename Sigmoid = TanH>
+requires Function<Sigmoid>
 class NeuralNetwork {
 private:
 	struct eval_type {
@@ -20,14 +75,10 @@ private:
 	array<float, hidden_neurons> b0;
 	array<float, outputs> b1;
 	bool classifier;
-
-	static float sigmoid(float x) {
-		return 1 / (1 + exp(-x));
-	}
-
 public:
-	explicit NeuralNetwork(bool classifier): b0({0}), b1({0}), classifier(classifier) {}
-	
+	explicit NeuralNetwork(bool classifier)
+	  : b0({0}), b1({0}), classifier(classifier) {}
+
 	void set_weights(
 			const array<array<float, hidden_neurons>, inputs> &new_w0,
 			const array<array<float, outputs>, hidden_neurons> &new_w1,
@@ -66,7 +117,7 @@ public:
 				hidden_layer[j] += w0[i][j] * input[i];
 
 		for (unsigned i = 0; i < hidden_neurons; i++)
-			hidden_layer[i] = sigmoid(hidden_layer[i] + b0[i]);
+			hidden_layer[i] = Sigmoid{}(hidden_layer[i] + b0[i]);
 
 		for (unsigned i = 0; i < hidden_neurons; i++)
 			for (unsigned j = 0; j < outputs; j++)
@@ -76,7 +127,7 @@ public:
 			output[i] += b1[i];
 
 			if (classifier)
-				output[i] = sigmoid(output[i]);
+				output[i] = Sigmoid{}(output[i]);
 		}
 
 		return {hidden_layer, output};
@@ -85,7 +136,7 @@ public:
 	// Inicializa todos los pesos en valores aleatorios en el rango [-0.05, 0.05]
 	void random_init() {
 		std::srand(std::time({}));
-		
+
 		for (unsigned i = 0; i < inputs; i++)
 			for (unsigned j = 0; j < hidden_neurons; j++)
 				w0[i][j] = (double) std::rand() / RAND_MAX / 10.0 - 0.05;
@@ -114,32 +165,48 @@ public:
 
 		array<float, hidden_neurons> delta_hidden;
 		array<float, outputs> delta_outputs;
-		
+
+		vector<unsigned> indices(X.size());
+
+		std::iota(indices.begin(), indices.end(), 0);
+		auto rng = default_random_engine {};
+		shuffle(indices.begin(), indices.end(), rng);
+
 		random_init();
 
 		// Algoritmo de Backpropagation
 		// Basado en el libro Machine Learning de Mitchell
 		for (unsigned n = 0; n < max_it; n++) {
-			for (unsigned m = 0; m < X.size(); m++) {
+			for (auto m : indices) {
 				const auto &x = X[m];
 
 				// Cómputo del resultado calculado por la red actual
 				auto layers = eval_with_layers(x);
-				
+
 				// Cómputo de derivadas
 				for (unsigned j = 0; j < outputs; j++) {
 					delta_outputs[j] = layers.output[j] - Y[m][j];
-					if (classifier)
-						delta_outputs[j] *= layers.output[j] * (1 - layers.output[j]);
+
+					if (classifier) {
+  					float unit_input = b1[j];
+  					for (unsigned i = 0; i < hidden_neurons; i++)
+  						unit_input += w1[i][j] * layers.hidden_layer[i];
+
+  					delta_outputs[j] *= Sigmoid{}.derivative(unit_input, layers.output[j]);
+					}
 				}
-				
+
 				for (unsigned j = 0; j < hidden_neurons; j++) {
 					delta_hidden[j] = 0;
 
 					for (unsigned k = 0; k < outputs; k++)
 						delta_hidden[j] += w1[j][k] * delta_outputs[k];
-					
-					delta_hidden[j] *= layers.hidden_layer[j] * (1 - layers.hidden_layer[j]);
+
+					float unit_input = b0[j];
+ 					for (unsigned i = 0; i < inputs; i++)
+						unit_input += w0[i][j] * X[m][i];
+
+					delta_hidden[j] *= Sigmoid{}.derivative(unit_input, layers.hidden_layer[j]);
 				}
 
 				// Actualización de pesos de primera capa
@@ -191,15 +258,15 @@ int main() {
 		Y.push_back({x * x * x - x * x + 1});
 	}
 
-	std::ofstream out("datos.csv");
-
 	vector<vector<array<float, 1>>> res;
 
-	for (unsigned its = 100; its < 100001; its *= 10) {
+	for (unsigned its = 100; its <= 100000; its *= 10) {
 		n.train(X, Y, its);
 
 		res.push_back(n.eval(X));
 	}
+
+	std::ofstream out("datos.csv");
 
 	unsigned i = 0;
 	for (double x = min; x <= max; x += step, i++) {
@@ -210,5 +277,39 @@ int main() {
 		}
 
 		out << endl;
+	}
+
+	NeuralNetwork<2, 4, 1> n2(false);
+
+	vector<array<float, 2>> X2;
+	vector<array<float, 1>> Y2;
+
+	for (float x = min; x <= max; x += step) {
+		for (float y = min; y <= max; y += step) {
+			X2.push_back({x, y});
+			Y2.push_back({1 - x * x - y * y});
+		}
+	}
+
+	std::ofstream out2("datos2.csv");
+
+	vector<vector<array<float, 1>>> res2;
+
+	for (unsigned its = 100; its <= 10000; its *= 10) {
+		n2.train(X2, Y2, its);
+
+		res2.push_back(n2.eval(X2));
+	}
+
+	i = 0;
+	for (double x = min; x <= max; x += step) {
+		for (float y = min; y <= max; y += step, i++) {
+			out2 << x << "," << y << "," << 1 - x * x - y * y;
+			for (const auto &r: res2) {
+				out2 << "," << r[i][0];
+			}
+
+			out2 << endl;
+		}
 	}
 }
