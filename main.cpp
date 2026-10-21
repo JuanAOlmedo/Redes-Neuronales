@@ -17,6 +17,7 @@ concept Function = requires(const S &s, float x) {
     { s.derivative(x, x) } -> std::convertible_to<float>;
 };
 
+// La función logísitca usual
 struct Logistic {
   float operator()(float x) const {
     return 1 / (1 + exp(-x));
@@ -27,6 +28,7 @@ struct Logistic {
   }
 };
 
+// La función 1.7159 * tanh(x * 2/3)
 struct TanH {
   float operator()(float x) const {
     double x_x = x * x;
@@ -59,6 +61,21 @@ struct TanH {
         ))
       ))
     );
+  }
+};
+
+// Genera números distribuidos uniformemente en el intervalo [-d/2, d/2]
+class UniformDistribution {
+private:
+  float d;
+public:
+  // Calcula el largo que debería tener el intervalo de forma de que su varianza sea var
+  explicit UniformDistribution(float var) {
+    d = sqrt(12 * var);
+  }
+
+  double pick() {
+    return ((double) std::rand() / RAND_MAX - 0.5) * d;
   }
 };
 
@@ -133,22 +150,37 @@ public:
 		return {hidden_layer, output};
 	}
 
-	// Inicializa todos los pesos en valores aleatorios en el rango [-0.05, 0.05]
+	// Inicializa todos los pesos en valores aleatorios de forma que su distribución
+	// sea uniforme, tenga media 0 y desviación estándar igual a m^(-1/2), donde m
+	// es el número de conexiones entrantes al nodo
 	void random_init() {
 		std::srand(std::time({}));
 
-		for (unsigned i = 0; i < inputs; i++)
-			for (unsigned j = 0; j < hidden_neurons; j++)
-				w0[i][j] = (double) std::rand() / RAND_MAX / 10.0 - 0.05;
-		for (unsigned i = 0; i < hidden_neurons; i++)
-			for (unsigned j = 0; j < outputs; j++)
-				w1[i][j] = (double) std::rand() / RAND_MAX / 10.0 - 0.05;
+		for (unsigned i = 0; i < inputs; i++) {
+			for (unsigned j = 0; j < hidden_neurons; j++) {
+     	  UniformDistribution u(1.0 / (inputs + 1));
 
-		for (unsigned i = 0; i < hidden_neurons; i++)
-			b0[i] = (double) std::rand() / RAND_MAX / 10.0 - 0.05;
+				w0[i][j] = u.pick();
+			}
+		}
+		for (unsigned i = 0; i < hidden_neurons; i++) {
+			for (unsigned j = 0; j < outputs; j++) {
+     	  UniformDistribution u(1.0 / (hidden_neurons + 1));
 
-		for (unsigned i = 0; i < outputs; i++)
-			b1[i] = (double) std::rand() / RAND_MAX / 10.0 - 0.05;
+        w1[i][j] = u.pick();
+			}
+		}
+
+		for (unsigned i = 0; i < hidden_neurons; i++) {
+   	  UniformDistribution u(1.0 / (inputs + 1));
+
+			b0[i] = u.pick();
+		}
+		for (unsigned i = 0; i < outputs; i++) {
+   	  UniformDistribution u(1.0 / (hidden_neurons + 1));
+
+			b1[i] = u.pick();
+		}
  	}
 
 	// Entrena la red en base a un conjunto de datos con el valor esperado
@@ -295,7 +327,7 @@ int main() {
 
 	vector<vector<array<float, 1>>> res2;
 
-	for (unsigned its = 100; its <= 10000; its *= 10) {
+	for (unsigned its = 100; its <= 1000; its *= 10) {
 		n2.train(X2, Y2, its);
 
 		res2.push_back(n2.eval(X2));
