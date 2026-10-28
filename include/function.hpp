@@ -4,9 +4,11 @@
 #include <cmath>
 
 template <typename S>
-concept Function = requires(const S &s, float x) {
-    { s(x) } -> std::convertible_to<float>;
-    { s.derivative(x, x) } -> std::convertible_to<float>;
+concept Function = requires(const S &s, float x, float y) {
+  // Calcula el valor de la función en el punto x
+  { s(x) } -> std::convertible_to<float>;
+  // Calcula el valor de la derivada en el punto x, asumiendo que y = f(x)
+  { s.derivative(x, y) } -> std::convertible_to<float>;
 };
 
 // La función logísitca usual
@@ -15,7 +17,7 @@ struct Logistic {
     return 1 / (1 + exp(-x));
   }
 
-  float derivative(float x, float eval_x) const {
+  float derivative([[maybe_unused]] float x, float eval_x) const {
     return eval_x * (1 - eval_x);
   }
 };
@@ -39,7 +41,7 @@ struct TanH {
       ));
   }
 
-  float derivative(float x, float eval_x) const {
+  float derivative(float x, [[maybe_unused]] float eval_x) const {
     double x_x = x * x;
 
     return 1.14393 + (

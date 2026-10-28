@@ -15,7 +15,9 @@ class NeuralNetwork {
 private:
 	struct eval_type {
 		array<float, hidden_neurons> hidden_layer;
+		array<float, hidden_neurons> hidden_input;
 		array<float, outputs> output;
+		array<float, outputs> output_input;
 	};
 	array<array<float, hidden_neurons>, inputs> w0;
 	array<array<float, outputs>, hidden_neurons> w1;
@@ -56,25 +58,24 @@ public:
 
 	// Idéntico a eval, solo que devuelve valores de la capa oculta
 	eval_type eval_with_layers(const array<float, inputs> &input) const {
-		array<float, hidden_neurons> hidden_layer(b0);
-		array<float, outputs> output(b1);
+		array<float, hidden_neurons> hidden_layer, hidden_input(b0);
+		array<float, outputs> output, output_input(b1);
 
 		for (unsigned i = 0; i < inputs; i++)
 			for (unsigned j = 0; j < hidden_neurons; j++)
-				hidden_layer[j] += w0[i][j] * input[i];
+				hidden_input[j] += w0[i][j] * input[i];
 
 		for (unsigned i = 0; i < hidden_neurons; i++)
-			hidden_layer[i] = Sigmoid{}(hidden_layer[i]);
+			hidden_layer[i] = Sigmoid{}(hidden_input[i]);
 
 		for (unsigned i = 0; i < hidden_neurons; i++)
 			for (unsigned j = 0; j < outputs; j++)
-				output[j] += w1[i][j] * hidden_layer[i];
+				output_input[j] += w1[i][j] * hidden_layer[i];
 
-		if (classifier)
-  		for (unsigned i = 0; i < outputs; i++)
-				output[i] = Sigmoid{}(output[i]);
+		for (unsigned i = 0; i < outputs; i++)
+			output[i] = classifier ? Sigmoid{}(output_input[i]) : output_input[i];
 
-		return {hidden_layer, output};
+		return {hidden_layer, hidden_input, output, output_input};
 	}
 
 	// Inicializa todos los pesos en valores aleatorios de forma que su distribución
@@ -145,13 +146,8 @@ public:
 				for (unsigned j = 0; j < outputs; j++) {
 					delta_outputs[j] = layers.output[j] - Y[m][j];
 
-					if (classifier) {
-  					float unit_input = b1[j];
-  					for (unsigned i = 0; i < hidden_neurons; i++)
-  						unit_input += w1[i][j] * layers.hidden_layer[i];
-
-  					delta_outputs[j] *= Sigmoid{}.derivative(unit_input, layers.output[j]);
-					}
+					if (classifier)
+  					delta_outputs[j] *= Sigmoid{}.derivative(layers.output_input[j], layers.output[j]);
 				}
 
 				for (unsigned j = 0; j < hidden_neurons; j++) {
@@ -160,11 +156,7 @@ public:
 					for (unsigned k = 0; k < outputs; k++)
 						delta_hidden[j] += w1[j][k] * delta_outputs[k];
 
-					float unit_input = b0[j];
- 					for (unsigned i = 0; i < inputs; i++)
-						unit_input += w0[i][j] * x[i];
-
-					delta_hidden[j] *= Sigmoid{}.derivative(unit_input, layers.hidden_layer[j]);
+					delta_hidden[j] *= Sigmoid{}.derivative(layers.hidden_input[j], layers.hidden_layer[j]);
 				}
 
 				// Actualización de pesos de primera capa

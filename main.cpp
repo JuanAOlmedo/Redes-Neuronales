@@ -39,11 +39,26 @@ int main() {
 
 	vector<vector<array<float, 1>>> res;
 
+	for (unsigned its = 100; its <= 100000; its *= 10) {
+		n.train(X, Y, its, 0.1);
+
+		res.push_back(n.eval(X));
+	}
+
 	std::ofstream out("datos.csv");
 
 	unsigned i = 0;
+	for (double x = min; x <= max; x += step, i++) {
+		out << x << "," << x * x * x - x * x + 1;
 
-	NeuralNetwork<2, 20, 1> n2(false);
+		for (const auto &r: res) {
+			out << "," << r[i][0];
+		}
+
+		out << endl;
+	}
+
+	NeuralNetwork<2, 10, 1> n2(false);
 
 	vector<array<float, 2>> X2;
 	vector<array<float, 1>> Y2;
@@ -59,7 +74,7 @@ int main() {
 
 	vector<vector<array<float, 1>>> res2;
 
-	for (unsigned its = 100000; its <= 100000; its *= 10) {
+	for (unsigned its = 100; its <= 100000; its *= 10) {
 		n2.train(X2, Y2, its, 0.01);
 
 		res2.push_back(n2.eval(X2));
