@@ -19,10 +19,10 @@ plt.show()
 
 data = np.loadtxt("datos2.csv", delimiter=",")
 error = [
-    np.linalg.norm(data[:, 1] - data[:, 2]),
-    np.linalg.norm(data[:, 1] - data[:, 3]),
-    np.linalg.norm(data[:, 1] - data[:, 4]),
-    np.linalg.norm(data[:, 1] - data[:, 5])
+    np.linalg.norm(data[:, 2] - data[:, 3]),
+    np.linalg.norm(data[:, 2] - data[:, 4]),
+    np.linalg.norm(data[:, 2] - data[:, 5]),
+    np.linalg.norm(data[:, 2] - data[:, 6])
 ]
 
 print("1 - x^2 - y^2")

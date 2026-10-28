@@ -115,12 +115,11 @@ public:
 	void train(
 			const vector<array<float, inputs>> &X,
 			const vector<array<float, outputs>> &Y,
-			unsigned max_it
+			unsigned max_it,
+			float nabla
 		) {
 		if (X.size() != Y.size())
 			return;
-
-		float nabla = 0.01;
 
 		array<float, hidden_neurons> delta_hidden;
 		array<float, outputs> delta_outputs;
@@ -139,7 +138,7 @@ public:
 			for (auto m : indices) {
 				const auto &x = X[m];
 
-				// Cómputo del resultado calculado por la red actual
+				// Resultado calculado por la red actual
 				auto layers = eval_with_layers(x);
 
 				// Cómputo de derivadas
@@ -163,7 +162,7 @@ public:
 
 					float unit_input = b0[j];
  					for (unsigned i = 0; i < inputs; i++)
-						unit_input += w0[i][j] * X[m][i];
+						unit_input += w0[i][j] * x[i];
 
 					delta_hidden[j] *= Sigmoid{}.derivative(unit_input, layers.hidden_layer[j]);
 				}
