@@ -51,8 +51,8 @@ public:
 		vector<Matrix> output;
 		output.reserve(input.size());
 
-		vector<Matrix> layer_output(layers, Matrix(0, 0));
-   	vector<Matrix> layer_input(layers, Matrix(0, 0));
+		vector<Matrix> layer_output = b;
+   	vector<Matrix> layer_input = b;
 
 		for (const auto &i: input) {
       eval_with_layers(i, layer_output, layer_input);
@@ -65,8 +65,8 @@ public:
 
 	// Devuelve el resultado que predice la red para una entrada
 	Matrix eval(const Matrix &input) const {
-  	vector<Matrix> layer_output(layers, Matrix(0, 0));
-  	vector<Matrix> layer_input(layers, Matrix(0, 0));
+  	vector<Matrix> layer_output = b;
+  	vector<Matrix> layer_input = b;
 
     eval_with_layers(input, layer_output, layer_input);
 
@@ -79,15 +79,18 @@ public:
 		layer_output[0] = input;
 
 		for (int layer = 1; layer < layers; layer++) {
-      layer_input[layer] = w[layer] * layer_output[layer - 1] + b[layer];
+		  for (int i = 0; i < network_dimensions[layer]; i++) {
+				layer_input[layer](i, 0) = b[layer].at(i, 0);
 
-  		Matrix output(layer_input[layer]);
+  		  for (int j = 0; j < network_dimensions[layer - 1]; j++)
+          layer_input[layer](i, 0) += w[layer].at(i, j) * layer_output[layer - 1](j, 0);
+
+        layer_output[layer](i, 0) = layer_input[layer](i, 0);
+			}
 
       if (classifier || layer < layers - 1)
     		for (int j = 0; j < network_dimensions[layer]; j++)
-          layer_output[layer](j, 0) = Sigmoid{}(output.at(j, 0));
-
-      layer_output[layer] = output;
+          layer_output[layer](j, 0) = Sigmoid{}(layer_output[layer].at(j, 0));
 		}
 	}
 
@@ -119,8 +122,8 @@ public:
 		delta.reserve(layers);
 		delta.push_back(Matrix(0, 0));
 
-		vector<Matrix> layer_output(layers, Matrix(0, 0));
-  	vector<Matrix> layer_input(layers, Matrix(0, 0));
+		vector<Matrix> layer_output = b;
+  	vector<Matrix> layer_input = b;
 
 		for (int layer = 1; layer < layers; layer++)
 		  delta.push_back(Matrix(network_dimensions[layer], 1));
@@ -143,14 +146,21 @@ public:
 				eval_with_layers(x, layer_output, layer_input);
 
 				// Cómputo de derivadas
-				delta[layers - 1] = layer_output[layers - 1] - Y[m];
+				for (int i = 0; i < network_dimensions[layers - 1]; i++)
+  				delta[layers - 1](i, 0) = layer_output[layers - 1](i, 0) - Y[m].at(i, 0);
+
 				if (classifier) {
-  				for (unsigned i = 0; i < network_dimensions[layers - 1]; i++)
+  				for (int i = 0; i < network_dimensions[layers - 1]; i++)
    					delta[layers](i, 0) *= Sigmoid{}.derivative(layer_input[layers - 1](i, 0), layer_output[layers - 1](i, 0));
 				}
 
 				for (int layer = layers - 2; layer > 0; layer--) {
-				  delta[layer] = w[layer + 1].transpose() * delta[layer + 1];
+  				for (int i = 0; i < network_dimensions[layer]; i++) {
+            delta[layer](i, 0) = 0;
+
+    				for (int j = 0; j < network_dimensions[layer + 1]; j++)
+    				  delta[layer](i, 0) += w[layer + 1](j, i) * delta[layer + 1](j, 0);
+          }
 
 					for (int i = 0; i < network_dimensions[layer]; i++)
    					delta[layer](i, 0) *= Sigmoid{}.derivative(layer_input[layer](i, 0), layer_output[layer](i, 0));

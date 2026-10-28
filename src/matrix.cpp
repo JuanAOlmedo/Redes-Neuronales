@@ -77,23 +77,6 @@ int Matrix::cols() const
 	return c;
 }
 
-double &Matrix::operator()(int row, int col)
-{
-	if (!(0 <= row && row < r) || !(0 <= col && col < c)) {
-		cout << r << " " << c << endl;
-		cout << row << " " << col << endl;
-		throw runtime_error("Acceso inválido");
-	}
-	return v.at(row * this->c + col);
-}
-
-double Matrix::at(int row, int col) const
-{
-	if (!(0 <= row && row < r) || !(0 <= col && col < c))
-		throw runtime_error("Acceso inválido");
-	return v.at(row * c + col);
-}
-
 Matrix Matrix::col(int n) const
 {
 	Matrix u(r, 1);
@@ -120,7 +103,7 @@ Matrix Matrix::operator*(double x) const
 
 	transform(Mx.v.begin(), Mx.v.end(), Mx.v.begin(), [&](const double m){ return m * x; });
 
-    return Mx;
+  return Mx;
 }
 
 Matrix operator*(double x, const Matrix &M)
@@ -152,11 +135,21 @@ Matrix Matrix::operator+(const Matrix &B) const
 		throw runtime_error("Matrices no conformantes");
 	Matrix M = *this;
 
-	for (int i = 0; i < r; i++)
-		for (int j = 0; j < c; j++)
-			M(i, j) += B.at(i, j);
+	for (int i = 0; i < v.size(); i++)
+		M.v[i] += B.v[i];
 
-    return M;
+  return M;
+}
+
+Matrix &Matrix::operator+=(const Matrix &B)
+{
+	if (r != B.r || c != B.c)
+		throw runtime_error("Matrices no conformantes");
+
+	for (int i = 0; i < v.size(); i++)
+		v[i] += B.v[i];
+
+  return *this;
 }
 
 Matrix Matrix::operator-(const Matrix &B) const
@@ -165,20 +158,19 @@ Matrix Matrix::operator-(const Matrix &B) const
 		throw runtime_error("Matrices no conformantes");
 	Matrix M = *this;
 
-	for (int i = 0; i < r; i++)
-		for (int j = 0; j < c; j++)
-			M(i, j) -= B.at(i, j);
+	for (int i = 0; i < v.size(); i++)
+		M.v[i] -= B.v[i];
 
-    return M;
+  return M;
 }
 
-Matrix Matrix::transpose() const
-{
-    Matrix A_t(c, r);
+Matrix operator+(Matrix &&a, const Matrix &b) {
+	a += b;
+	return std::move(a);
+}
 
-    for (int i = 0; i < A_t.r; i++)
-        for (int j = 0; j < A_t.c; j++)
-            A_t(i, j) = this->at(j, i);
-
-    return A_t;
+Matrix operator+(const Matrix &a, const Matrix &b) {
+	Matrix r(a);
+	r += b;
+	return r;
 }
