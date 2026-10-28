@@ -1,7 +1,7 @@
 CXX      := g++
 
 CXXFLAGS := -std=c++23 -Wall -Wextra -Wpedantic \
-            -g -fno-omit-frame-pointer \
+            -O3 -fno-omit-frame-pointer \
             -Iinclude -Iexternal
 
 APP_TARGET := neural_networks

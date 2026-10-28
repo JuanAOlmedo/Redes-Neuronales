@@ -56,26 +56,23 @@ public:
 
 	// Idéntico a eval, solo que devuelve valores de la capa oculta
 	eval_type eval_with_layers(const array<float, inputs> &input) const {
-		array<float, hidden_neurons> hidden_layer({0});
-		array<float, outputs> output({0});
+		array<float, hidden_neurons> hidden_layer(b0);
+		array<float, outputs> output(b1);
 
 		for (unsigned i = 0; i < inputs; i++)
 			for (unsigned j = 0; j < hidden_neurons; j++)
 				hidden_layer[j] += w0[i][j] * input[i];
 
 		for (unsigned i = 0; i < hidden_neurons; i++)
-			hidden_layer[i] = Sigmoid{}(hidden_layer[i] + b0[i]);
+			hidden_layer[i] = Sigmoid{}(hidden_layer[i]);
 
 		for (unsigned i = 0; i < hidden_neurons; i++)
 			for (unsigned j = 0; j < outputs; j++)
 				output[j] += w1[i][j] * hidden_layer[i];
 
-		for (unsigned i = 0; i < outputs; i++) {
-			output[i] += b1[i];
-
-			if (classifier)
+		if (classifier)
+  		for (unsigned i = 0; i < outputs; i++)
 				output[i] = Sigmoid{}(output[i]);
-		}
 
 		return {hidden_layer, output};
 	}

@@ -17,7 +17,6 @@ plt.plot(data[:, 0], data[:, 5], label="10^5, E=" + str(error[3]))
 plt.legend()
 plt.show()
 
-
 data = np.loadtxt("datos2.csv", delimiter=",")
 error = [
     np.linalg.norm(data[:, 1] - data[:, 2]),
