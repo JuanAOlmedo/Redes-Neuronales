@@ -2,80 +2,93 @@
 
 #include "function.hpp"
 #include "uniform_distribution.hpp"
+#include "matrix.hpp"
 
 #include <ctime>
 #include <array>
 #include <vector>
+#include <iostream>
 
 using namespace std;
 
-template <unsigned inputs, unsigned hidden_neurons, unsigned outputs, typename Sigmoid = TanH>
+template <bool classifier, typename Sigmoid = TanH>
 requires Function<Sigmoid>
 class NeuralNetwork {
 private:
 	struct eval_type {
-		array<float, hidden_neurons> hidden_layer;
-		array<float, hidden_neurons> hidden_input;
-		array<float, outputs> output;
-		array<float, outputs> output_input;
+		vector<Matrix> layer_output;
+		vector<Matrix> layer_input;
 	};
-	array<array<float, hidden_neurons>, inputs> w0;
-	array<array<float, outputs>, hidden_neurons> w1;
-	array<float, hidden_neurons> b0;
-	array<float, outputs> b1;
-	bool classifier;
-public:
-	explicit NeuralNetwork(bool classifier)
-	  : b0({0}), b1({0}), classifier(classifier) {}
+	int layers;
+	vector<int> network_dimensions;
 
-	void set_weights(
-			const array<array<float, hidden_neurons>, inputs> &new_w0,
-			const array<array<float, outputs>, hidden_neurons> &new_w1,
-			const array<float, hidden_neurons> &new_b0,
-			const array<float, outputs> &new_b1
-		) {
-		w0 = new_w0;
-		w1 = new_w1;
-		b0 = new_b0;
-		b1 = new_b1;
+	vector<Matrix> w;
+	vector<Matrix> b;
+public:
+	explicit NeuralNetwork(vector<int> network_dimensions): network_dimensions(network_dimensions) {
+	  layers = network_dimensions.size();
+		assert(layers >= 2);
+
+	  w.reserve(layers);
+	  b.reserve(layers);
+
+		w.push_back(Matrix(0, 0));
+		b.push_back(Matrix(0, 0));
+
+		for (int layer = 1; layer < layers; layer++) {
+		  w.push_back(Matrix(network_dimensions[layer], network_dimensions[layer - 1]));
+			b.push_back(Matrix(network_dimensions[layer], 1));
+		}
+	}
+
+	void set_weights(const vector<Matrix> &new_w, const vector<Matrix> &new_b) {
+		w = new_w;
+		b = new_b;
 	}
 
 	// Devuelve el resultado que predice la red para un conjunto de entradas
-	vector<array<float, outputs>> eval(const vector<array<float, inputs>> &input) const {
-		vector<array<float, outputs>> output;
+	vector<Matrix> eval(const vector<Matrix> &input) const {
+		vector<Matrix> output;
 		output.reserve(input.size());
 
-		for (const auto &i: input)
-			output.push_back(eval(i));
+		vector<Matrix> layer_output(layers, Matrix(0, 0));
+   	vector<Matrix> layer_input(layers, Matrix(0, 0));
+
+		for (const auto &i: input) {
+      eval_with_layers(i, layer_output, layer_input);
+
+			output.push_back(layer_output[layers - 1]);
+		}
 
 		return output;
 	}
 
 	// Devuelve el resultado que predice la red para una entrada
-	array<float, outputs> eval(const array<float, inputs> &input) const {
-		return eval_with_layers(input).output;
+	Matrix eval(const Matrix &input) const {
+  	vector<Matrix> layer_output(layers, Matrix(0, 0));
+  	vector<Matrix> layer_input(layers, Matrix(0, 0));
+
+    eval_with_layers(input, layer_output, layer_input);
+
+		return layer_output[layers - 1];
 	}
 
 	// Idéntico a eval, solo que devuelve valores de la capa oculta
-	eval_type eval_with_layers(const array<float, inputs> &input) const {
-		array<float, hidden_neurons> hidden_layer, hidden_input(b0);
-		array<float, outputs> output, output_input(b1);
+	void eval_with_layers(const Matrix &input, vector<Matrix> &layer_output, vector<Matrix> &layer_input) const {
+		layer_input[0] = input;
+		layer_output[0] = input;
 
-		for (unsigned i = 0; i < inputs; i++)
-			for (unsigned j = 0; j < hidden_neurons; j++)
-				hidden_input[j] += w0[i][j] * input[i];
+		for (int layer = 1; layer < layers; layer++) {
+      layer_input[layer] = w[layer] * layer_output[layer - 1] + b[layer];
 
-		for (unsigned i = 0; i < hidden_neurons; i++)
-			hidden_layer[i] = Sigmoid{}(hidden_input[i]);
+  		Matrix output(layer_input[layer]);
 
-		for (unsigned i = 0; i < hidden_neurons; i++)
-			for (unsigned j = 0; j < outputs; j++)
-				output_input[j] += w1[i][j] * hidden_layer[i];
+      if (classifier || layer < layers - 1)
+    		for (int j = 0; j < network_dimensions[layer]; j++)
+          layer_output[layer](j, 0) = Sigmoid{}(output.at(j, 0));
 
-		for (unsigned i = 0; i < outputs; i++)
-			output[i] = classifier ? Sigmoid{}(output_input[i]) : output_input[i];
-
-		return {hidden_layer, hidden_input, output, output_input};
+      layer_output[layer] = output;
+		}
 	}
 
 	// Inicializa todos los pesos en valores aleatorios de forma que su distribución
@@ -84,46 +97,33 @@ public:
 	void random_init() {
 		std::srand(std::time({}));
 
-		for (unsigned i = 0; i < inputs; i++) {
-			for (unsigned j = 0; j < hidden_neurons; j++) {
-     	  UniformDistribution u(1.0 / (inputs + 1));
+		for (int layer = 1; layer < layers; layer++) {
+  		UniformDistribution u(1.0 / (network_dimensions[layer - 1] + 1));
 
-				w0[i][j] = u.pick();
-			}
-		}
-		for (unsigned i = 0; i < hidden_neurons; i++) {
-			for (unsigned j = 0; j < outputs; j++) {
-     	  UniformDistribution u(1.0 / (hidden_neurons + 1));
+  		for (int i = 0; i < network_dimensions[layer]; i++)
+  			for (int j = 0; j < network_dimensions[layer - 1]; j++)
+  				w[layer](i, j) = u.pick();
 
-        w1[i][j] = u.pick();
-			}
-		}
-
-		for (unsigned i = 0; i < hidden_neurons; i++) {
-   	  UniformDistribution u(1.0 / (inputs + 1));
-
-			b0[i] = u.pick();
-		}
-		for (unsigned i = 0; i < outputs; i++) {
-   	  UniformDistribution u(1.0 / (hidden_neurons + 1));
-
-			b1[i] = u.pick();
+      for (int i = 0; i < network_dimensions[layer]; i++)
+  			b[layer](i, 0) = u.pick();
 		}
  	}
 
 	// Entrena la red en base a un conjunto de datos con el valor esperado
 	// y con un máximo de iteraciones.
-	void train(
-			const vector<array<float, inputs>> &X,
-			const vector<array<float, outputs>> &Y,
-			unsigned max_it,
-			float nabla
-		) {
+	void train(const vector<Matrix> &X, const vector<Matrix> &Y, unsigned max_it, float nabla) {
 		if (X.size() != Y.size())
 			return;
 
-		array<float, hidden_neurons> delta_hidden;
-		array<float, outputs> delta_outputs;
+		vector<Matrix> delta;
+		delta.reserve(layers);
+		delta.push_back(Matrix(0, 0));
+
+		vector<Matrix> layer_output(layers, Matrix(0, 0));
+  	vector<Matrix> layer_input(layers, Matrix(0, 0));
+
+		for (int layer = 1; layer < layers; layer++)
+		  delta.push_back(Matrix(network_dimensions[layer], 1));
 
 		vector<unsigned> indices(X.size());
 
@@ -140,40 +140,38 @@ public:
 				const auto &x = X[m];
 
 				// Resultado calculado por la red actual
-				auto layers = eval_with_layers(x);
+				eval_with_layers(x, layer_output, layer_input);
 
 				// Cómputo de derivadas
-				for (unsigned j = 0; j < outputs; j++) {
-					delta_outputs[j] = layers.output[j] - Y[m][j];
-
-					if (classifier)
-  					delta_outputs[j] *= Sigmoid{}.derivative(layers.output_input[j], layers.output[j]);
+				delta[layers - 1] = layer_output[layers - 1] - Y[m];
+				if (classifier) {
+  				for (unsigned i = 0; i < network_dimensions[layers - 1]; i++)
+   					delta[layers](i, 0) *= Sigmoid{}.derivative(layer_input[layers - 1](i, 0), layer_output[layers - 1](i, 0));
 				}
 
-				for (unsigned j = 0; j < hidden_neurons; j++) {
-					delta_hidden[j] = 0;
+				for (int layer = layers - 2; layer > 0; layer--) {
+				  delta[layer] = w[layer + 1].transpose() * delta[layer + 1];
 
-					for (unsigned k = 0; k < outputs; k++)
-						delta_hidden[j] += w1[j][k] * delta_outputs[k];
-
-					delta_hidden[j] *= Sigmoid{}.derivative(layers.hidden_input[j], layers.hidden_layer[j]);
+					for (int i = 0; i < network_dimensions[layer]; i++)
+   					delta[layer](i, 0) *= Sigmoid{}.derivative(layer_input[layer](i, 0), layer_output[layer](i, 0));
 				}
 
-				// Actualización de pesos de primera capa
-				for (unsigned i = 0; i < inputs; i++)
-					for (unsigned j = 0; j < hidden_neurons; j++)
-						w0[i][j] -= nabla * delta_hidden[j] * x[i];
+				// Actualización de pesos
+				for (int j = 0; j < network_dimensions[1]; j++)
+  				for (int i = 0; i < network_dimensions[0]; i++)
+						w[1](j, i) -= nabla * delta[1](j, 0) * x.at(i, 0);
 
-				for (unsigned i = 0; i < hidden_neurons; i++)
-					b0[i] -= nabla * delta_hidden[i];
+				for (int i = 0; i < network_dimensions[1]; i++)
+					b[1](i, 0) -= nabla * delta[1](i, 0);
 
-				// Actualización de pesos de segunda capa
-				for (unsigned i = 0; i < hidden_neurons; i++)
-					for (unsigned j = 0; j < outputs; j++)
-						w1[i][j] -= nabla * delta_outputs[j] * layers.hidden_layer[i];
+				for (int layer = 2; layer < layers; layer++) {
+  				for (int j = 0; j < network_dimensions[layer]; j++)
+    				for (int i = 0; i < network_dimensions[layer - 1]; i++)
+  						w[layer](j, i) -= nabla * delta[layer](j, 0) * layer_output[layer - 1](j, 0);
 
-				for (unsigned i = 0; i < outputs; i++)
-					b1[i] -= nabla * delta_outputs[i];
+          for (int i = 0; i < network_dimensions[layer]; i++)
+    					b[layer](i, 0) -= nabla * delta[layer](i, 0);
+				}
 			}
 		}
 	}
