@@ -44,7 +44,24 @@ int main() {
 
 	vector<vector<Matrix>> res;
 
+	for (unsigned its = 100; its <= 100000; its *= 10) {
+		n.train(X, Y, its, 0.1);
+
+		res.push_back(n.eval(X));
+	}
+
+	std::ofstream out("datos.csv");
+
 	unsigned i = 0;
+	for (double x = min; x <= max; x += step, i++) {
+		out << x << "," << x * x * x - x * x + 1;
+
+		for (const auto &r: res) {
+			out << "," << r[i].at(0, 0);
+		}
+
+		out << endl;
+	}
 
 	NeuralNetwork<false> n2({2, 10, 1});
 

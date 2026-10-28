@@ -9,14 +9,11 @@ using namespace std;
 
 #define pointer_to(A, row, col) ((A).mat + (row) * (A).cols + col)
 
-Matrix::Matrix(int rows, int cols) : r{rows}, c{cols}, v{vector<double>(rows * cols, 0)}
-{}
+Matrix::Matrix(int rows, int cols) : r{rows}, c{cols}, v{vector<float>(rows * cols, 0)} {}
 
-Matrix::Matrix(const Matrix &M) : r{M.r}, c{M.c}, v{M.v}
-{}
+Matrix::Matrix(const Matrix &M) : r{M.r}, c{M.c}, v{M.v} {}
 
-Matrix &Matrix::operator=(const Matrix &M)
-{
+Matrix &Matrix::operator=(const Matrix &M) {
 	r = M.r;
 	c = M.c;
 	v = M.v;
@@ -24,18 +21,15 @@ Matrix &Matrix::operator=(const Matrix &M)
 	return *this;
 }
 
-Matrix::Matrix(Matrix &&M) : r{M.r}, c{M.c}, v{std::move(M.v)}
-{
+Matrix::Matrix(Matrix &&M) : r{M.r}, c{M.c}, v{std::move(M.v)} {
 	M.r = M.c = 0;
 }
 
-vector<double> Matrix::to_vector() const
-{
+vector<float> Matrix::to_vector() const {
 	return v;
 }
 
-Matrix &Matrix::operator=(Matrix &&M)
-{
+Matrix &Matrix::operator=(Matrix &&M) {
   if (this != &M) {
   	r = M.r;
   	c = M.c;
@@ -47,8 +41,7 @@ Matrix &Matrix::operator=(Matrix &&M)
 	return *this;
 }
 
-ostream &operator<<(ostream &os, const Matrix &M)
-{
+ostream &operator<<(ostream &os, const Matrix &M) {
 	for (int i = 0; i < M.rows(); i++) {
 		for (int j = 0; j < M.cols(); j++)
 			os << M.at(i, j) << " ";
@@ -58,8 +51,7 @@ ostream &operator<<(ostream &os, const Matrix &M)
 	return os;
 }
 
-istream &operator>>(istream &is, Matrix &M)
-{
+istream &operator>>(istream &is, Matrix &M) {
 	for (int i = 0; i < M.rows(); i++)
 		for (int j = 0; j < M.cols(); j++)
 			is >> M(i, j);
@@ -67,52 +59,27 @@ istream &operator>>(istream &is, Matrix &M)
 	return is;
 }
 
-int Matrix::rows() const
-{
+int Matrix::rows() const {
 	return r;
 }
 
-int Matrix::cols() const
-{
+int Matrix::cols() const {
 	return c;
 }
 
-Matrix Matrix::col(int n) const
-{
-	Matrix u(r, 1);
-
-	for (int i = 0; i < r; i++)
-		u(i, 0) = at(i, n);
-
-	return u;
-}
-
-Matrix Matrix::row(int n) const
-{
-	Matrix u(1, c);
-
-	for (int j = 0; j < c; j++)
-		u(0, j) = at(n, j);
-
-	return u;
-}
-
-Matrix Matrix::operator*(double x) const
-{
+Matrix Matrix::operator*(float x) const {
 	Matrix Mx = *this;
 
-	transform(Mx.v.begin(), Mx.v.end(), Mx.v.begin(), [&](const double m){ return m * x; });
+	transform(Mx.v.begin(), Mx.v.end(), Mx.v.begin(), [&](const float m){ return m * x; });
 
   return Mx;
 }
 
-Matrix operator*(double x, const Matrix &M)
-{
+Matrix operator*(float x, const Matrix &M) {
 	return M * x;
 }
 
-Matrix Matrix::operator*(const Matrix &B) const
-{
+Matrix Matrix::operator*(const Matrix &B) const {
 	if (c != B.r) {
   	cout << r << " " << c << endl;
   	cout << B.r << " " << B.c << endl;
@@ -129,8 +96,7 @@ Matrix Matrix::operator*(const Matrix &B) const
     return AB;
 }
 
-Matrix Matrix::operator+(const Matrix &B) const
-{
+Matrix Matrix::operator+(const Matrix &B) const {
 	if (r != B.r || c != B.c)
 		throw runtime_error("Matrices no conformantes");
 	Matrix M = *this;
@@ -141,8 +107,7 @@ Matrix Matrix::operator+(const Matrix &B) const
   return M;
 }
 
-Matrix &Matrix::operator+=(const Matrix &B)
-{
+Matrix &Matrix::operator+=(const Matrix &B) {
 	if (r != B.r || c != B.c)
 		throw runtime_error("Matrices no conformantes");
 
@@ -152,8 +117,7 @@ Matrix &Matrix::operator+=(const Matrix &B)
   return *this;
 }
 
-Matrix Matrix::operator-(const Matrix &B) const
-{
+Matrix Matrix::operator-(const Matrix &B) const {
 	if (r != B.r || c != B.c)
 		throw runtime_error("Matrices no conformantes");
 	Matrix M = *this;

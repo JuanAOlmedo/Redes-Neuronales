@@ -9,6 +9,8 @@
 #include <vector>
 #include <iostream>
 
+#define SHUFFLE_WAIT 50
+
 using namespace std;
 
 template <bool classifier, typename Sigmoid = TanH>
@@ -75,22 +77,30 @@ public:
 
 	// Idéntico a eval, solo que devuelve valores de la capa oculta
 	void eval_with_layers(const Matrix &input, vector<Matrix> &layer_output, vector<Matrix> &layer_input) const {
-		layer_input[0] = input;
-		layer_output[0] = input;
+	  if (layer_input[0].rows() > 0) {
+  	  for (int i = 0; i < network_dimensions[0]; i++) {
+  			layer_input[0](i, 0) = input(i, 0);
+  			layer_output[0](i, 0) = input(i, 0);
+  		}
+		} else {
+  		layer_input[0] = input;
+  		layer_output[0] = input;
+		}
 
 		for (int layer = 1; layer < layers; layer++) {
 		  for (int i = 0; i < network_dimensions[layer]; i++) {
-				layer_input[layer](i, 0) = b[layer].at(i, 0);
+				float acc = b[layer](i, 0);
 
   		  for (int j = 0; j < network_dimensions[layer - 1]; j++)
-          layer_input[layer](i, 0) += w[layer].at(i, j) * layer_output[layer - 1](j, 0);
+          acc += w[layer](i, j) * layer_output[layer - 1](j, 0);
 
-        layer_output[layer](i, 0) = layer_input[layer](i, 0);
+        layer_input[layer](i, 0) = layer_output[layer](i, 0) = acc;
 			}
 
+			// No aplicamos la función sigmoide a la última capa si la red no es de clasificación
       if (classifier || layer < layers - 1)
     		for (int j = 0; j < network_dimensions[layer]; j++)
-          layer_output[layer](j, 0) = Sigmoid{}(layer_output[layer].at(j, 0));
+          layer_output[layer](j, 0) = Sigmoid{}(layer_output[layer](j, 0));
 		}
 	}
 
@@ -132,13 +142,15 @@ public:
 
 		std::iota(indices.begin(), indices.end(), 0);
 		auto rng = default_random_engine {};
-		shuffle(indices.begin(), indices.end(), rng);
 
 		random_init();
 
 		// Algoritmo de Backpropagation
 		// Basado en el libro Machine Learning de Mitchell
 		for (unsigned n = 0; n < max_it; n++) {
+		  if (n % SHUFFLE_WAIT == 0)
+				shuffle(indices.begin(), indices.end(), rng);
+
 			for (auto m : indices) {
 				const auto &x = X[m];
 
@@ -147,19 +159,21 @@ public:
 
 				// Cómputo de derivadas
 				for (int i = 0; i < network_dimensions[layers - 1]; i++)
-  				delta[layers - 1](i, 0) = layer_output[layers - 1](i, 0) - Y[m].at(i, 0);
+  				delta[layers - 1](i, 0) = layer_output[layers - 1](i, 0) - Y[m](i, 0);
 
 				if (classifier) {
   				for (int i = 0; i < network_dimensions[layers - 1]; i++)
-   					delta[layers](i, 0) *= Sigmoid{}.derivative(layer_input[layers - 1](i, 0), layer_output[layers - 1](i, 0));
+   					delta[layers - 1](i, 0) *= Sigmoid{}.derivative(layer_input[layers - 1](i, 0), layer_output[layers - 1](i, 0));
 				}
 
 				for (int layer = layers - 2; layer > 0; layer--) {
   				for (int i = 0; i < network_dimensions[layer]; i++) {
-            delta[layer](i, 0) = 0;
+            float acc = 0;
 
     				for (int j = 0; j < network_dimensions[layer + 1]; j++)
-    				  delta[layer](i, 0) += w[layer + 1](j, i) * delta[layer + 1](j, 0);
+    				  acc += w[layer + 1](j, i) * delta[layer + 1](j, 0);
+
+            delta[layer](i, 0) = acc;
           }
 
 					for (int i = 0; i < network_dimensions[layer]; i++)
@@ -169,7 +183,7 @@ public:
 				// Actualización de pesos
 				for (int j = 0; j < network_dimensions[1]; j++)
   				for (int i = 0; i < network_dimensions[0]; i++)
-						w[1](j, i) -= nabla * delta[1](j, 0) * x.at(i, 0);
+						w[1](j, i) -= nabla * delta[1](j, 0) * x(i, 0);
 
 				for (int i = 0; i < network_dimensions[1]; i++)
 					b[1](i, 0) -= nabla * delta[1](i, 0);
@@ -177,10 +191,10 @@ public:
 				for (int layer = 2; layer < layers; layer++) {
   				for (int j = 0; j < network_dimensions[layer]; j++)
     				for (int i = 0; i < network_dimensions[layer - 1]; i++)
-  						w[layer](j, i) -= nabla * delta[layer](j, 0) * layer_output[layer - 1](j, 0);
+  						w[layer](j, i) -= nabla * delta[layer](j, 0) * layer_output[layer - 1](i, 0);
 
           for (int i = 0; i < network_dimensions[layer]; i++)
-    					b[layer](i, 0) -= nabla * delta[layer](i, 0);
+   					b[layer](i, 0) -= nabla * delta[layer](i, 0);
 				}
 			}
 		}
