@@ -1,3 +1,6 @@
 *.out
 datos*.csv
 a.out*
+.clangd
+*.o
+neural_networks
