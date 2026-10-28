@@ -2,6 +2,7 @@
 
 #include <concepts>
 #include <cmath>
+#include <cassert>
 
 template <typename S>
 concept Function = requires(const S &s, float x, float y) {
@@ -25,35 +26,16 @@ struct Logistic {
 // La función 1.7159 * tanh(x * 2/3)
 struct TanH {
   float operator()(float x) const {
-    double x_x = x * x;
+    constexpr float a = 1.7159f;
+    constexpr float b = 2.0f / 3.0f;
 
-    return
-      x * (1.14393 + (
-        x_x * (-0.169472 + (
-          x_x * (0.0301283 + (
-            x_x * (-0.0054199 + (
-              x_x * (0.000976134 + (
-                -0.000175825 * x_x
-              ))
-            ))
-          ))
-        ))
-      ));
+    return a * std::tanh(b * x);
   }
 
-  float derivative(float x, [[maybe_unused]] float eval_x) const {
-    double x_x = x * x;
+  float derivative([[maybe_unused]] float x, float eval_x) const {
+    constexpr float c0 = 1.14393f;
+    constexpr float c1 = 0.388509f;
 
-    return 1.14393 + (
-      x_x * (-0.508415 + (
-        x_x * (0.150641 + (
-          x_x * (-0.0379393 + (
-            x_x * (0.0087852 + (
-              x_x * -0.00193407
-            ))
-          ))
-        ))
-      ))
-    );
+    return c0 - c1 * eval_x * eval_x;
   }
 };
