@@ -101,7 +101,7 @@ Matrix Matrix::operator+(const Matrix &B) const {
 		throw runtime_error("Matrices no conformantes");
 	Matrix M = *this;
 
-	for (int i = 0; i < v.size(); i++)
+	for (size_t i = 0; i < v.size(); i++)
 		M.v[i] += B.v[i];
 
   return M;
@@ -111,7 +111,7 @@ Matrix &Matrix::operator+=(const Matrix &B) {
 	if (r != B.r || c != B.c)
 		throw runtime_error("Matrices no conformantes");
 
-	for (int i = 0; i < v.size(); i++)
+	for (size_t i = 0; i < v.size(); i++)
 		v[i] += B.v[i];
 
   return *this;
@@ -122,7 +122,7 @@ Matrix Matrix::operator-(const Matrix &B) const {
 		throw runtime_error("Matrices no conformantes");
 	Matrix M = *this;
 
-	for (int i = 0; i < v.size(); i++)
+	for (size_t i = 0; i < v.size(); i++)
 		M.v[i] -= B.v[i];
 
   return M;

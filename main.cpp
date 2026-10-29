@@ -10,18 +10,6 @@
 using namespace std;
 
 int main() {
-	/* Implementación de una red neuronal que calcula la operación XOR
-		NeuralNetwork<2, 2, 1> n(true);
-		array<float, 2> weights1({10, 10});
-		array<float, 1> weights2({10});
-		array<float, 1> weights3({-10});
-
-		n.set_weights({weights1, weights1}, {weights2, weights3}, {-5, -15}, {-5});
-		auto res = n.eval({0, 0});
-
-		cout << res[0] << endl;
-	*/
-
 	float min = -1,
 		  max = 1,
 		  points = 40;

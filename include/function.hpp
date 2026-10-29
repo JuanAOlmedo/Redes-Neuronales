@@ -3,6 +3,7 @@
 #include <concepts>
 #include <cmath>
 #include <cassert>
+#include <algorithm>
 
 template <typename S>
 concept Function = requires(const S &s, float x, float y) {
@@ -24,12 +25,15 @@ struct Logistic {
 };
 
 // La función 1.7159 * tanh(x * 2/3)
+// con una aproximación de Padé
 struct TanH {
   float operator()(float x) const {
     constexpr float a = 1.7159f;
     constexpr float b = 2.0f / 3.0f;
+    x = std::clamp(b * x, -4.97f, 4.97f);
+    float x2 = x * x;
 
-    return a * std::tanh(b * x);
+    return a * x * (135135 + x2 * (17325 + x2 * (378 + x2))) / (135135 + x2 * (62370 + x2 * (3150 + 28 * x2)));
   }
 
   float derivative([[maybe_unused]] float x, float eval_x) const {
