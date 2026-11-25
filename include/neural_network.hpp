@@ -127,22 +127,26 @@ public:
 		if (X.size() != Y.size())
 			return;
 
-		vector<Matrix> delta;
-		delta.reserve(layers);
-		delta.push_back(Matrix(0, 0));
-
-		vector<Matrix> layer_output = b;
-  	vector<Matrix> layer_input = b;
-
-		for (int layer = 1; layer < layers; layer++)
-		  delta.push_back(Matrix(network_dimensions[layer], 1));
-
 		vector<unsigned> indices(X.size());
 
 		std::iota(indices.begin(), indices.end(), 0);
 		auto rng = default_random_engine {};
 
 		random_init();
+
+		// Matrices de deltas, para cada capa.
+		vector<Matrix> delta;
+		delta.reserve(layers);
+		// La primera capa no tiene matriz así que la inicializamos como una matriz vacía.
+		delta.push_back(Matrix(0, 0));
+
+		for (int layer = 1; layer < layers; layer++)
+		  delta.push_back(Matrix(network_dimensions[layer], 1));
+
+		// Hacemos que los vectores de salida y entrada tengan en un principio la misma
+		// dimensión que b.
+		vector<Matrix> layer_output = b; // La salida de cada capa después de un forward pass
+  	vector<Matrix> layer_input = b;  // La entrada de cada capa después de un forward pass
 
 		// Algoritmo de Backpropagation
 		// Basado en el libro Machine Learning de Mitchell
@@ -179,7 +183,7 @@ public:
    					delta[layer](i, 0) *= Sigmoid{}.derivative(layer_input[layer](i, 0), layer_output[layer](i, 0));
 				}
 
-				// Actualización de pesos
+				// Actualización de todos los pesos de la red
 				for (int j = 0; j < network_dimensions[1]; j++)
   				for (int i = 0; i < network_dimensions[0]; i++)
 						w[1](j, i) -= nabla * delta[1](j, 0) * x(i, 0);
