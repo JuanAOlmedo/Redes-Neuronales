@@ -16,14 +16,21 @@ public:
   Matrix(Matrix &&m);
 	Matrix &operator=(const Matrix &M);
 	Matrix &operator=(Matrix &&M);
-	int rows() const;
-	int cols() const;
+
 	Matrix operator*(float x) const;
 	Matrix operator*(const Matrix &m) const;
 	Matrix operator+(const Matrix &m) const;
 	Matrix &operator+=(const Matrix &B);
 	Matrix operator-(const Matrix &m) const;
 	vector<float> to_vector() const;
+
+	int rows() const {
+  	return r;
+	}
+
+	int cols() const {
+  	return c;
+	}
 
 	float &operator()(int row, int col) {
 		return v[row * c + col];

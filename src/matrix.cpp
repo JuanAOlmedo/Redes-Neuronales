@@ -59,14 +59,6 @@ istream &operator>>(istream &is, Matrix &M) {
 	return is;
 }
 
-int Matrix::rows() const {
-	return r;
-}
-
-int Matrix::cols() const {
-	return c;
-}
-
 Matrix Matrix::operator*(float x) const {
 	Matrix Mx = *this;
 

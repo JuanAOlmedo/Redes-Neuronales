@@ -5,9 +5,8 @@
 #include "matrix.hpp"
 
 #include <ctime>
-#include <array>
+#include <random>
 #include <vector>
-#include <iostream>
 
 #define SHUFFLE_WAIT 50
 

@@ -25,7 +25,7 @@ struct Logistic {
 };
 
 // La función 1.7159 * tanh(x * 2/3)
-// con una aproximación de Padé
+// con una aproximación de Padé (https://mathr.co.uk/blog/2017-09-06_approximating_hyperbolic_tangent.html)
 struct TanH {
   float operator()(float x) const {
     constexpr float a = 1.7159f;

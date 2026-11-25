@@ -1,11 +1,9 @@
 #include "neural_network.hpp"
 
 #include <vector>
-#include <array>
 #include <iostream>
 #include <cstdlib>
 #include <fstream>
-#include <random>
 
 using namespace std;
 

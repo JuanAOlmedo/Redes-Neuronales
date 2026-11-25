@@ -1,7 +1,6 @@
 #pragma once
 
-#include <random>
-#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 // Genera números distribuidos uniformemente en el intervalo [-d/2, d/2]

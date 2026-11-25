@@ -1,4 +1,4 @@
 --enable=style
---include=include/
--I include/
+--include=./include/
+-I ./include/
 src/
