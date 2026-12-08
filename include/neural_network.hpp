@@ -25,8 +25,11 @@ private:
 
 	vector<Matrix> w;
 	vector<Matrix> b;
+
+	default_random_engine generator;
 public:
-	explicit NeuralNetwork(vector<int> network_dimensions): network_dimensions(network_dimensions) {
+	explicit NeuralNetwork(vector<int> network_dimensions, unsigned seed = 1)
+	  : network_dimensions(network_dimensions), generator(seed) {
 	  layers = network_dimensions.size();
 		assert(layers >= 2);
 
@@ -118,17 +121,20 @@ public:
 	// sea uniforme, tenga media 0 y desviación estándar igual a m^(-1/2), donde m
 	// es el número de conexiones entrantes al nodo
 	void random_init() {
-		std::srand(std::time({}));
-
 		for (int layer = 1; layer < layers; layer++) {
-  		UniformDistribution u(1.0 / (network_dimensions[layer - 1] + 1));
+		  // Obtenemos el largo d del intervalo para que la distribución tenga la
+			// varianza que queremos.
+  		float var = 1.0 / (network_dimensions[layer - 1] + 1),
+            d = sqrt(12 * var);
+
+  		uniform_real_distribution<float> u(-d * 0.5, d * 0.5);
 
   		for (int i = 0; i < network_dimensions[layer]; i++)
   			for (int j = 0; j < network_dimensions[layer - 1]; j++)
-  				w[layer](i, j) = u.pick();
+  				w[layer](i, j) = u(generator);
 
       for (int i = 0; i < network_dimensions[layer]; i++)
-  			b[layer](i, 0) = u.pick();
+  			b[layer](i, 0) = u(generator);
 		}
  	}
 
@@ -141,11 +147,10 @@ public:
 		vector<unsigned> indices(X.size());
 
 		std::iota(indices.begin(), indices.end(), 0);
-		auto rng = default_random_engine {};
 
 		random_init();
 
-		// Matrices de deltas, para cada capa.
+		// Matrices de derivadas de cada peso (deltas), para cada capa.
 		vector<Matrix> delta;
 		delta.reserve(layers);
 		// La primera capa no tiene matriz así que la inicializamos como una matriz vacía.
@@ -163,7 +168,7 @@ public:
 		// Basado en el libro Machine Learning de Mitchell.
 		for (unsigned n = 0; n < max_it; n++) {
 		  if (n % SHUFFLE_WAIT == 0)
-				shuffle(indices.begin(), indices.end(), rng);
+				shuffle(indices.begin(), indices.end(), generator);
 
 			for (auto m : indices) {
 				const auto &x = X[m];
