@@ -130,3 +130,15 @@ Matrix operator+(const Matrix &a, const Matrix &b) {
 	r += b;
 	return r;
 }
+
+Matrix &Matrix::normalize() {
+  float sum = 0;
+
+	for (auto x: v)
+		sum += x;
+
+	for (auto &x: v)
+		x /= sum;
+
+  return *this;
+}

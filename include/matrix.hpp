@@ -24,6 +24,9 @@ public:
 	Matrix operator-(const Matrix &m) const;
 	vector<float> to_vector() const;
 
+	// Hace que todos los elementos de la matriz sumen 1
+	Matrix &normalize();
+
 	int rows() const {
   	return r;
 	}

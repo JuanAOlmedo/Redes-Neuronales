@@ -12,8 +12,8 @@
 
 using namespace std;
 
-template <bool classifier, typename Sigmoid = TanH>
-requires Function<Sigmoid>
+template <bool classifier, typename Activation = TanH>
+requires Function<Activation>
 class NeuralNetwork {
 private:
 	struct eval_type {
@@ -96,10 +96,21 @@ public:
         layer_input[layer](i, 0) = layer_output[layer](i, 0) = acc;
 			}
 
-			// No aplicamos la función sigmoide a la última capa si la red no es de clasificación
-      if (classifier || layer < layers - 1)
+      if (layer < layers - 1) {
     		for (int j = 0; j < network_dimensions[layer]; j++)
-          layer_output[layer](j, 0) = Sigmoid{}(layer_output[layer](j, 0));
+          layer_output[layer](j, 0) = Activation{}(layer_output[layer](j, 0));
+      } else if (classifier) {
+        // Si la red es de clasificación, aplicamos softmax en la última capa
+        float max = layer_output[layer](0, 0);
+    		for (int j = 1; j < network_dimensions[layer]; j++)
+          if (layer_output[layer](j, 0) > max)
+            max = layer_output[layer](j, 0);
+
+    		for (int j = 0; j < network_dimensions[layer]; j++)
+          layer_output[layer](j, 0) = exp(layer_output[layer](j, 0) - max);
+
+        layer_output[layer].normalize();
+      }
 		}
 	}
 
@@ -148,8 +159,8 @@ public:
 		vector<Matrix> layer_output = b; // La salida de cada capa después de un forward pass
   	vector<Matrix> layer_input = b;  // La entrada de cada capa después de un forward pass
 
-		// Algoritmo de Backpropagation
-		// Basado en el libro Machine Learning de Mitchell
+		// Algoritmo de Backpropagation con descenso por gradiente estocástico.
+		// Basado en el libro Machine Learning de Mitchell.
 		for (unsigned n = 0; n < max_it; n++) {
 		  if (n % SHUFFLE_WAIT == 0)
 				shuffle(indices.begin(), indices.end(), rng);
@@ -164,11 +175,6 @@ public:
 				for (int i = 0; i < network_dimensions[layers - 1]; i++)
   				delta[layers - 1](i, 0) = layer_output[layers - 1](i, 0) - Y[m](i, 0);
 
-				if (classifier) {
-  				for (int i = 0; i < network_dimensions[layers - 1]; i++)
-   					delta[layers - 1](i, 0) *= Sigmoid{}.derivative(layer_input[layers - 1](i, 0), layer_output[layers - 1](i, 0));
-				}
-
 				for (int layer = layers - 2; layer > 0; layer--) {
   				for (int i = 0; i < network_dimensions[layer]; i++) {
             float acc = 0;
@@ -180,7 +186,7 @@ public:
           }
 
 					for (int i = 0; i < network_dimensions[layer]; i++)
-   					delta[layer](i, 0) *= Sigmoid{}.derivative(layer_input[layer](i, 0), layer_output[layer](i, 0));
+   					delta[layer](i, 0) *= Activation{}.derivative(layer_input[layer](i, 0), layer_output[layer](i, 0));
 				}
 
 				// Actualización de todos los pesos de la red
