@@ -7,6 +7,29 @@
 
 using namespace std;
 
+// Ejemplo de aprendizaje por representaciones.
+// Pasar números del 0 al 7 a una representación con 3 valores.
+void representations() {
+  NeuralNetwork<true> n({8, 3, 8});
+
+  vector<Matrix> X;
+	vector<Matrix> Y;
+
+	for (int i = 0; i < 8; i++) {
+	  Matrix in(8, 1);
+		for (int j = 0; j < 8; j ++)
+  		in(j, 0) = j == i ? 1 : 0;
+
+		X.push_back(in);
+		Y.push_back(in);
+	}
+
+	n.train(X, Y, 1000, 0.2);
+	auto res = n.eval(X);
+	for (const auto &r : res)
+  	cout << r << endl;
+}
+
 int main() {
 	float min = -1,
 		  max = 1,
