@@ -6,8 +6,7 @@ CXXFLAGS := -std=c++23 -Wall -Wextra -Wpedantic \
 
 CORE_SRC := \
 	src/matrix.cpp \
-	src/mul.cpp \
-	src/sum.cpp
+	src/matrix_ops.cpp
 
 CORE_OBJ := $(CORE_SRC:.cpp=.o)
 

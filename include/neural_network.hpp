@@ -174,7 +174,6 @@ public:
 
 				// Actualización de todos los pesos de la red
 				for (int layer = 1; layer < layers; layer++) {
-  				w[layer] -= nabla * delta[layer].t() * layer_output[layer - 1].t();
   				for (int i = 0; i < network_dimensions[layer]; i++)
     				for (int j = 0; j < network_dimensions[layer - 1]; j++)
   						w[layer](i, j) -= nabla * delta[layer](0, i) * layer_output[layer - 1](j, 0);

@@ -6,8 +6,7 @@ struct Sum;
 struct SumMul;
 struct Sub;
 
-#include "mul.hpp"
-#include "sum.hpp"
+#include "matrix_ops.hpp"
 #include <cmath>
 #include <iostream>
 #include <vector>
