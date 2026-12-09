@@ -63,17 +63,6 @@ Matrix operator*(float x, const Matrix &M) {
 	return M * x;
 }
 
-Matrix Matrix::operator+(const Matrix &B) const {
-	if (r != B.r || c != B.c)
-		throw runtime_error("Matrices no conformantes");
-	Matrix M = *this;
-
-	for (size_t i = 0; i < v.size(); i++)
-		M.v[i] += B.v[i];
-
-  return M;
-}
-
 Matrix &Matrix::operator+=(const Matrix &B) {
 	if (r != B.r || c != B.c)
 		throw runtime_error("Matrices no conformantes");

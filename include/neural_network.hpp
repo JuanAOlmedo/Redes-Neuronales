@@ -90,25 +90,24 @@ public:
 		}
 
 		for (int layer = 1; layer < layers; layer++) {
-		  layer_input[layer] = b[layer];
-			layer_input[layer] += w[layer] * layer_output[layer - 1];
-			layer_output[layer] = layer_input[layer];
+			layer_input[layer] = w[layer] * layer_output[layer - 1] + b[layer];
 
       if (layer < layers - 1) {
     		for (int j = 0; j < network_dimensions[layer]; j++)
-          layer_output[layer](j, 0) = Activation{}(layer_output[layer](j, 0));
+          layer_output[layer](j, 0) = Activation{}(layer_input[layer](j, 0));
       } else if (classifier) {
         // Si la red es de clasificación, aplicamos softmax en la última capa
 
         // Restamos a cada valor el máximo de entre todos para mejorar la estabilidad numérica
         // https://en.wikipedia.org/wiki/Softmax_function#Numerical_algorithms
-        float max = layer_output[layer].max();
+        float max = layer_input[layer].max();
 
     		for (int j = 0; j < network_dimensions[layer]; j++)
-          layer_output[layer](j, 0) = exp(layer_output[layer](j, 0) - max);
+          layer_output[layer](j, 0) = exp(layer_input[layer](j, 0) - max);
 
         layer_output[layer].normalize();
-      }
+      } else
+        layer_output[layer] = layer_input[layer];
 		}
 	}
 

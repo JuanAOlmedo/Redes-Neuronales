@@ -1,6 +1,11 @@
 #include "mul.hpp"
+#include "sum.hpp"
 #include "matrix.hpp"
 
-operator Mul::Matrix() const {
+Mul::operator Matrix() const {
   return b.mul(c);
+}
+
+SumMul Mul::operator+(const Matrix &M) const {
+  return {M, *this};
 }

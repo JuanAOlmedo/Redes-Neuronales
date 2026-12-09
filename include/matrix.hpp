@@ -1,10 +1,16 @@
 #pragma once
 
 struct Mul;
+struct Sum;
+struct SumMul;
 
 #include "mul.hpp"
+#include "sum.hpp"
 #include <cmath>
+#include <iostream>
 #include <vector>
+
+#define CHECK_OPS 0
 
 using namespace std;
 
@@ -29,12 +35,37 @@ public:
     return *this;
   }
 
+  Matrix &operator=(const SumMul &M) {
+    #if CHECK_OPS > 0
+    if (r != M.b.r || c != M.b.c || r != M.c.b.r || c != M.c.c.c || M.c.b.c != M.c.c.r)
+      throw runtime_error("Matrices no conformantes");
+    #endif
+
+    for (int i = 0; i < r; i++) {
+      for (int j = 0; j < c; j++) {
+        v[i * c + j] = M.b(i, j);
+
+        for (int k = 0; k < M.c.b.c; k++)
+          v[i * c + j] = std::fma(M.c.b(i, k), M.c.c(k, j), v[i * c + j]);
+      }
+    }
+
+    return *this;
+  }
+
   Matrix &operator=(Matrix &&M);
 
   Matrix operator*(float x) const;
   Mul operator*(const Matrix &m) const { return {*this, m}; }
 
-  Matrix operator+(const Matrix &m) const;
+  Sum operator+(const Matrix &m) const {
+    return {*this, m};
+  }
+
+  SumMul operator+(const Mul &m) const {
+    return {*this, m};
+  }
+
   Matrix &operator+=(const Matrix &B);
   Matrix operator-(const Matrix &m) const;
   vector<float> to_vector() const;
@@ -74,8 +105,10 @@ public:
   float at(int row, int col) const { return v[row * c + col]; }
 
   Matrix mul(const Matrix &B) const {
+    #if CHECK_OPS > 0
     if (c != B.r)
       throw runtime_error("Matrices no conformantes");
+    #endif
 
     Matrix AB(r, B.c);
 
@@ -85,6 +118,26 @@ public:
           AB(i, j) += at(i, k) * B.at(k, j);
 
     return AB;
+  }
+
+  Matrix sum(const Matrix &B) const {
+    Matrix M = *this;
+
+    for (size_t i = 0; i < v.size(); i++)
+      M.v[i] += B.v[i];
+
+    return M;
+  }
+
+  Matrix sum_mul(const Matrix &B, const Matrix &C) const {
+    Matrix M(B.r, C.c);
+
+    for (int i = 0; i < r; i++)
+      for (int j = 0; j < c; j++)
+        for (int k = 0; k < B.c; k++)
+          M(i, j) = std::fma(B.at(i, k), C.at(k, j), M(i, j));
+
+    return M;
   }
 
   Matrix &operator+=(Mul &&M) {
