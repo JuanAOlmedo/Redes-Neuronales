@@ -13,14 +13,6 @@ Matrix::Matrix(int rows, int cols) : r{rows}, c{cols}, v{vector<float>(rows * co
 
 Matrix::Matrix(const Matrix &M) : r{M.r}, c{M.c}, v{M.v} {}
 
-Matrix &Matrix::operator=(const Matrix &M) {
-	r = M.r;
-	c = M.c;
-	v = M.v;
-
-	return *this;
-}
-
 Matrix::Matrix(Matrix &&M) : r{M.r}, c{M.c}, v{std::move(M.v)} {
 	M.r = M.c = 0;
 }
@@ -71,23 +63,6 @@ Matrix operator*(float x, const Matrix &M) {
 	return M * x;
 }
 
-Matrix Matrix::operator*(const Matrix &B) const {
-	if (c != B.r) {
-  	cout << r << " " << c << endl;
-  	cout << B.r << " " << B.c << endl;
-		throw runtime_error("Matrices no conformantes");
-	}
-
-	Matrix AB(r, B.c);
-
-	for (int i = 0; i < AB.r; i++)
-		for (int j = 0; j < AB.c; j++)
-			for (int k = 0; k < c; k++)
-				AB(i, j) += at(i, k) * B.at(k, j);
-
-    return AB;
-}
-
 Matrix Matrix::operator+(const Matrix &B) const {
 	if (r != B.r || c != B.c)
 		throw runtime_error("Matrices no conformantes");
@@ -129,16 +104,4 @@ Matrix operator+(const Matrix &a, const Matrix &b) {
 	Matrix r(a);
 	r += b;
 	return r;
-}
-
-Matrix &Matrix::normalize() {
-  float sum = 0;
-
-	for (auto x: v)
-		sum += x;
-
-	for (auto &x: v)
-		x /= sum;
-
-  return *this;
 }

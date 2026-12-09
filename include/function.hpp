@@ -24,6 +24,16 @@ struct Logistic {
   }
 };
 
+struct ReLU {
+  float operator()(float x) const {
+    return std::max(x, 0.0f);
+  }
+
+  float derivative(float x, [[maybe_unused]] float eval_x) const {
+    return x > 0 ? 1 : 0;
+  }
+};
+
 // La función 1.7159 * tanh(x * 2/3)
 // con una aproximación de Padé (https://mathr.co.uk/blog/2017-09-06_approximating_hyperbolic_tangent.html)
 struct TanH {

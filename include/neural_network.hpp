@@ -1,12 +1,12 @@
 #pragma once
 
 #include "function.hpp"
-#include "uniform_distribution.hpp"
 #include "matrix.hpp"
 
 #include <ctime>
 #include <random>
 #include <vector>
+#include <iostream>
 
 #define SHUFFLE_WAIT 50
 
@@ -90,24 +90,19 @@ public:
 		}
 
 		for (int layer = 1; layer < layers; layer++) {
-		  for (int i = 0; i < network_dimensions[layer]; i++) {
-				float acc = b[layer](i, 0);
-
-  		  for (int j = 0; j < network_dimensions[layer - 1]; j++)
-          acc += w[layer](i, j) * layer_output[layer - 1](j, 0);
-
-        layer_input[layer](i, 0) = layer_output[layer](i, 0) = acc;
-			}
+		  layer_input[layer] = b[layer];
+			layer_input[layer] += w[layer] * layer_output[layer - 1];
+			layer_output[layer] = layer_input[layer];
 
       if (layer < layers - 1) {
     		for (int j = 0; j < network_dimensions[layer]; j++)
           layer_output[layer](j, 0) = Activation{}(layer_output[layer](j, 0));
       } else if (classifier) {
         // Si la red es de clasificación, aplicamos softmax en la última capa
-        float max = layer_output[layer](0, 0);
-    		for (int j = 1; j < network_dimensions[layer]; j++)
-          if (layer_output[layer](j, 0) > max)
-            max = layer_output[layer](j, 0);
+
+        // Restamos a cada valor el máximo de entre todos para mejorar la estabilidad numérica
+        // https://en.wikipedia.org/wiki/Softmax_function#Numerical_algorithms
+        float max = layer_output[layer].max();
 
     		for (int j = 0; j < network_dimensions[layer]; j++)
           layer_output[layer](j, 0) = exp(layer_output[layer](j, 0) - max);
