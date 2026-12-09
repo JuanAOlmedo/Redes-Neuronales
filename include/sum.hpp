@@ -3,6 +3,13 @@
 class Matrix;
 struct Mul;
 
+struct Sub {
+  const Matrix &b;
+  const Matrix &c;
+
+  operator Matrix() const;
+};
+
 struct Sum {
   const Matrix &b;
   const Matrix &c;

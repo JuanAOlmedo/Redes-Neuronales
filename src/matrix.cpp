@@ -73,17 +73,6 @@ Matrix &Matrix::operator+=(const Matrix &B) {
   return *this;
 }
 
-Matrix Matrix::operator-(const Matrix &B) const {
-	if (r != B.r || c != B.c)
-		throw runtime_error("Matrices no conformantes");
-	Matrix M = *this;
-
-	for (size_t i = 0; i < v.size(); i++)
-		M.v[i] -= B.v[i];
-
-  return M;
-}
-
 Matrix operator+(Matrix &&a, const Matrix &b) {
 	a += b;
 	return std::move(a);

@@ -3,6 +3,7 @@
 struct Mul;
 struct Sum;
 struct SumMul;
+struct Sub;
 
 #include "mul.hpp"
 #include "sum.hpp"
@@ -35,6 +36,19 @@ public:
     return *this;
   }
 
+  Matrix &operator=(const Sub &M) {
+    #if CHECK_OPS > 0
+    if (r != M.b.r || c != M.b.c || r != M.c.r || c != M.c.c)
+      throw runtime_error("Matrices no conformantes");
+    #endif
+
+    for (int i = 0; i < r; i++)
+      for (int j = 0; j < c; j++)
+        v[i * c + j] = M.b(i, j) - M.c(i, j);
+
+    return *this;
+  }
+
   Matrix &operator=(const SumMul &M) {
     #if CHECK_OPS > 0
     if (r != M.b.r || c != M.b.c || r != M.c.b.r || c != M.c.c.c || M.c.b.c != M.c.c.r)
@@ -62,12 +76,15 @@ public:
     return {*this, m};
   }
 
+  Sub operator-(const Matrix &m) const {
+    return {*this, m};
+  }
+
   SumMul operator+(const Mul &m) const {
     return {*this, m};
   }
 
   Matrix &operator+=(const Matrix &B);
-  Matrix operator-(const Matrix &m) const;
   vector<float> to_vector() const;
 
   // Hace que todos los elementos de la matriz sumen 1
@@ -121,6 +138,15 @@ public:
   }
 
   Matrix sum(const Matrix &B) const {
+    Matrix M = *this;
+
+    for (size_t i = 0; i < v.size(); i++)
+      M.v[i] += B.v[i];
+
+    return M;
+  }
+
+  Matrix sub(const Matrix &B) const {
     Matrix M = *this;
 
     for (size_t i = 0; i < v.size(); i++)

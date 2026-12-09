@@ -79,15 +79,7 @@ public:
 
 	// Idéntico a eval, solo que devuelve valores de la capa oculta
 	void eval_with_layers(const Matrix &input, vector<Matrix> &layer_output, vector<Matrix> &layer_input) const {
-	  if (layer_input[0].rows() > 0) {
-  	  for (int i = 0; i < network_dimensions[0]; i++) {
-  			layer_input[0](i, 0) = input(i, 0);
-  			layer_output[0](i, 0) = input(i, 0);
-  		}
-		} else {
-  		layer_input[0] = input;
-  		layer_output[0] = input;
-		}
+		layer_output[0] = layer_input[0] = input;
 
 		for (int layer = 1; layer < layers; layer++) {
 			layer_input[layer] = w[layer] * layer_output[layer - 1] + b[layer];
@@ -171,8 +163,7 @@ public:
 				eval_with_layers(x, layer_output, layer_input);
 
 				// Cómputo de derivadas
-				for (int i = 0; i < network_dimensions[layers - 1]; i++)
-  				delta[layers - 1](i, 0) = layer_output[layers - 1](i, 0) - Y[m](i, 0);
+				delta[layers - 1] = layer_output[layers - 1] - Y[m];
 
 				for (int layer = layers - 2; layer > 0; layer--) {
   				for (int i = 0; i < network_dimensions[layer]; i++) {
@@ -189,14 +180,7 @@ public:
 				}
 
 				// Actualización de todos los pesos de la red
-				for (int j = 0; j < network_dimensions[1]; j++)
-  				for (int i = 0; i < network_dimensions[0]; i++)
-						w[1](j, i) -= nabla * delta[1](j, 0) * x(i, 0);
-
-				for (int i = 0; i < network_dimensions[1]; i++)
-					b[1](i, 0) -= nabla * delta[1](i, 0);
-
-				for (int layer = 2; layer < layers; layer++) {
+				for (int layer = 1; layer < layers; layer++) {
   				for (int j = 0; j < network_dimensions[layer]; j++)
     				for (int i = 0; i < network_dimensions[layer - 1]; i++)
   						w[layer](j, i) -= nabla * delta[layer](j, 0) * layer_output[layer - 1](i, 0);
