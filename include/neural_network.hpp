@@ -6,7 +6,6 @@
 #include <ctime>
 #include <random>
 #include <vector>
-#include <iostream>
 
 #define SHUFFLE_WAIT 50
 
@@ -143,16 +142,17 @@ public:
 		delta.push_back(Matrix(0, 0));
 
 		for (int layer = 1; layer < layers; layer++)
-		  delta.push_back(Matrix(network_dimensions[layer], 1));
+		  delta.push_back(Matrix(1, network_dimensions[layer]));
 
 		// Hacemos que los vectores de salida y entrada tengan en un principio la misma
 		// dimensión que b.
 		vector<Matrix> layer_output = b; // La salida de cada capa después de un forward pass
-  	vector<Matrix> layer_input = b;  // La entrada de cada capa después de un forward pass
+  	vector<Matrix> layer_input = b; // La salida de cada capa después de un forward pass, sin aplicar la activación
 
 		// Algoritmo de Backpropagation con descenso por gradiente estocástico.
 		// Basado en el libro Machine Learning de Mitchell.
 		for (unsigned n = 0; n < max_it; n++) {
+		  // Reordenamos las entradas cada SHUFFLE_WAIT iteraciones
 		  if (n % SHUFFLE_WAIT == 0)
 				shuffle(indices.begin(), indices.end(), generator);
 
@@ -166,27 +166,20 @@ public:
 				delta[layers - 1] = layer_output[layers - 1] - Y[m];
 
 				for (int layer = layers - 2; layer > 0; layer--) {
-  				for (int i = 0; i < network_dimensions[layer]; i++) {
-            float acc = 0;
-
-    				for (int j = 0; j < network_dimensions[layer + 1]; j++)
-    				  acc += w[layer + 1](j, i) * delta[layer + 1](j, 0);
-
-            delta[layer](i, 0) = acc;
-          }
+  				delta[layer] = delta[layer + 1] * w[layer + 1];
 
 					for (int i = 0; i < network_dimensions[layer]; i++)
-   					delta[layer](i, 0) *= Activation{}.derivative(layer_input[layer](i, 0), layer_output[layer](i, 0));
+   					delta[layer](0, i) *= Activation{}.derivative(layer_input[layer](i, 0), layer_output[layer](i, 0));
 				}
 
 				// Actualización de todos los pesos de la red
 				for (int layer = 1; layer < layers; layer++) {
-  				for (int j = 0; j < network_dimensions[layer]; j++)
-    				for (int i = 0; i < network_dimensions[layer - 1]; i++)
-  						w[layer](j, i) -= nabla * delta[layer](j, 0) * layer_output[layer - 1](i, 0);
+  				w[layer] -= nabla * delta[layer].t() * layer_output[layer - 1].t();
+  				for (int i = 0; i < network_dimensions[layer]; i++)
+    				for (int j = 0; j < network_dimensions[layer - 1]; j++)
+  						w[layer](i, j) -= nabla * delta[layer](0, i) * layer_output[layer - 1](j, 0);
 
-          for (int i = 0; i < network_dimensions[layer]; i++)
-   					b[layer](i, 0) -= nabla * delta[layer](i, 0);
+          b[layer] -= nabla * delta[layer];
 				}
 			}
 		}

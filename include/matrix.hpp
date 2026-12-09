@@ -1,6 +1,7 @@
 #pragma once
 
 struct Mul;
+struct FloatMul;
 struct Sum;
 struct SumMul;
 struct Sub;
@@ -37,10 +38,10 @@ public:
   }
 
   Matrix &operator=(const Sub &M) {
-    #if CHECK_OPS > 0
+#if CHECK_OPS > 0
     if (r != M.b.r || c != M.b.c || r != M.c.r || c != M.c.c)
       throw runtime_error("Matrices no conformantes");
-    #endif
+#endif
 
     for (int i = 0; i < r; i++)
       for (int j = 0; j < c; j++)
@@ -50,10 +51,11 @@ public:
   }
 
   Matrix &operator=(const SumMul &M) {
-    #if CHECK_OPS > 0
-    if (r != M.b.r || c != M.b.c || r != M.c.b.r || c != M.c.c.c || M.c.b.c != M.c.c.r)
+#if CHECK_OPS > 0
+    if (r != M.b.r || c != M.b.c || r != M.c.b.r || c != M.c.c.c ||
+        M.c.b.c != M.c.c.r)
       throw runtime_error("Matrices no conformantes");
-    #endif
+#endif
 
     for (int i = 0; i < r; i++) {
       for (int j = 0; j < c; j++) {
@@ -69,20 +71,15 @@ public:
 
   Matrix &operator=(Matrix &&M);
 
-  Matrix operator*(float x) const;
   Mul operator*(const Matrix &m) const { return {*this, m}; }
 
-  Sum operator+(const Matrix &m) const {
-    return {*this, m};
-  }
+  Sum operator+(const Matrix &m) const { return {*this, m}; }
 
-  Sub operator-(const Matrix &m) const {
-    return {*this, m};
-  }
+  FloatMul operator*(float x) const { return {*this, x}; }
 
-  SumMul operator+(const Mul &m) const {
-    return {*this, m};
-  }
+  Sub operator-(const Matrix &m) const { return {*this, m}; }
+
+  SumMul operator+(const Mul &m) const { return {*this, m}; }
 
   Matrix &operator+=(const Matrix &B);
   vector<float> to_vector() const;
@@ -115,17 +112,38 @@ public:
 
   int cols() const { return c; }
 
-  float &operator()(int row, int col) { return v[row * c + col]; }
+  float &operator()(int row, int col) {
+#if CHECK_OPS > 0
+    if (row >= r || col >= c || row < 0 || col < 0)
+      throw runtime_error("Error de acceso");
+#endif
 
-  float operator()(int row, int col) const { return v[row * c + col]; }
+    return v[row * c + col];
+  }
 
-  float at(int row, int col) const { return v[row * c + col]; }
+  float operator()(int row, int col) const {
+#if CHECK_OPS > 0
+    if (row >= r || col >= c || row < 0 || col < 0)
+      throw runtime_error("Error de acceso");
+#endif
+
+    return v[row * c + col];
+  }
+
+  float at(int row, int col) const {
+#if CHECK_OPS > 0
+    if (row >= r || col >= c || row < 0 || col < 0)
+      throw runtime_error("Error de acceso");
+#endif
+
+    return v[row * c + col];
+  }
 
   Matrix mul(const Matrix &B) const {
-    #if CHECK_OPS > 0
+#if CHECK_OPS > 0
     if (c != B.r)
       throw runtime_error("Matrices no conformantes");
-    #endif
+#endif
 
     Matrix AB(r, B.c);
 
@@ -166,6 +184,15 @@ public:
     return M;
   }
 
+  Matrix float_mul(float x) const {
+    Matrix Mx = *this;
+
+    transform(Mx.v.begin(), Mx.v.end(), Mx.v.begin(),
+              [&](const float m) { return m * x; });
+
+    return Mx;
+  }
+
   Matrix &operator+=(Mul &&M) {
     for (int i = 0; i < r; i++)
       for (int j = 0; j < c; j++)
@@ -174,11 +201,35 @@ public:
 
     return *this;
   }
+
+  Matrix &operator-=(FloatMul &&M) {
+#if CHECK_OPS > 0
+    if (r != M.a.r || c != M.a.c)
+      throw runtime_error("Matrices no conformantes");
+#endif
+
+    for (size_t i = 0; i < v.size(); i++)
+      v[i] -= M.a.v[i] * M.x;
+
+    return *this;
+  }
+
+  Matrix &operator+=(FloatMul &&M) {
+#if CHECK_OPS > 0
+    if (r != M.a.r || c != M.a.c)
+      throw runtime_error("Matrices no conformantes");
+#endif
+
+    for (size_t i = 0; i < v.size(); i++)
+      v[i] += M.a.v[i] * M.x;
+
+    return *this;
+  }
 };
 
 ostream &operator<<(ostream &os, const Matrix &M);
 istream &operator>>(istream &is, Matrix &M);
-Matrix operator*(float x, const Matrix &M);
+inline FloatMul operator*(float x, const Matrix &M) {return {M, x};}
 
 Matrix operator+(Matrix &&a, const Matrix &b);
 Matrix operator+(const Matrix &a, const Matrix &b);

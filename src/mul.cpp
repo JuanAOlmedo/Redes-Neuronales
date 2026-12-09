@@ -9,3 +9,7 @@ Mul::operator Matrix() const {
 SumMul Mul::operator+(const Matrix &M) const {
   return {M, *this};
 }
+
+FloatMul::operator Matrix() const {
+  return a.float_mul(x);
+}

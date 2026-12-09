@@ -10,3 +10,10 @@ struct Mul {
   operator Matrix() const;
   SumMul operator+(const Matrix &M) const;
 };
+
+struct FloatMul {
+  const Matrix &a;
+  float x;
+
+  operator Matrix() const;
+};
