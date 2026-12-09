@@ -21,9 +21,26 @@ private:
   vector<float> v;
 
 public:
-  Matrix(int rows, int cols);
-  Matrix(const Matrix &m);
-  Matrix(Matrix &&m);
+  // Constructores
+  Matrix(int rows, int cols)
+      : r{rows}, c{cols}, v{vector<float>(rows * cols, 0)} {}
+
+  Matrix(const Matrix &M) : r{M.r}, c{M.c}, v{M.v} {}
+
+  Matrix(Matrix &&M) : r{M.r}, c{M.c}, v{std::move(M.v)} { M.r = M.c = 0; }
+
+  Matrix &operator=(Matrix &&M) {
+    if (this != &M) {
+      r = M.r;
+      c = M.c;
+      v = std::move(M.v);
+
+      M.r = M.c = 0;
+    }
+
+    return *this;
+  }
+
   Matrix &operator=(const Matrix &M) {
     if (r == M.r && c == M.c) {
       std::copy(M.v.begin(), M.v.end(), v.begin());
@@ -68,8 +85,6 @@ public:
     return *this;
   }
 
-  Matrix &operator=(Matrix &&M);
-
   Mul operator*(const Matrix &m) const { return {*this, m}; }
 
   Sum operator+(const Matrix &m) const { return {*this, m}; }
@@ -80,8 +95,16 @@ public:
 
   SumMul operator+(const Mul &m) const { return {*this, m}; }
 
-  Matrix &operator+=(const Matrix &B);
-  vector<float> to_vector() const;
+  Matrix &operator+=(const Matrix &B) {
+    if (r != B.r || c != B.c)
+      throw runtime_error("Matrices no conformantes");
+
+    for (size_t i = 0; i < v.size(); i++)
+      v[i] += B.v[i];
+
+    return *this;
+  }
+
 
   // Hace que todos los elementos de la matriz sumen 1
   Matrix &normalize() {
@@ -110,6 +133,8 @@ public:
   int rows() const { return r; }
 
   int cols() const { return c; }
+
+  vector<float> to_vector() const { return v; }
 
   float &operator()(int row, int col) {
 #if CHECK_OPS > 0
@@ -155,6 +180,11 @@ public:
   }
 
   Matrix sum(const Matrix &B) const {
+#if CHECK_OPS > 0
+    if (r != B.r || c != B.c)
+      throw runtime_error("Matrices no conformantes");
+#endif
+
     Matrix M = *this;
 
     for (size_t i = 0; i < v.size(); i++)
@@ -164,6 +194,11 @@ public:
   }
 
   Matrix sub(const Matrix &B) const {
+#if CHECK_OPS > 0
+    if (r != B.r || c != B.c)
+      throw runtime_error("Matrices no conformantes");
+#endif
+
     Matrix M = *this;
 
     for (size_t i = 0; i < v.size(); i++)
@@ -173,6 +208,11 @@ public:
   }
 
   Matrix sum_mul(const Matrix &B, const Matrix &C) const {
+#if CHECK_OPS > 0
+    if (r != B.r || c != C.c || B.c != C.r)
+      throw runtime_error("Matrices no conformantes");
+#endif
+
     Matrix M(B.r, C.c);
 
     for (int i = 0; i < r; i++)
@@ -193,6 +233,11 @@ public:
   }
 
   Matrix &operator+=(Mul &&M) {
+#if CHECK_OPS > 0
+    if (r != M.b.r || c != M.c.c || M.b.c != M.c.r)
+      throw runtime_error("Matrices no conformantes");
+#endif
+
     for (int i = 0; i < r; i++)
       for (int j = 0; j < c; j++)
         for (int k = 0; k < M.b.c; k++)
@@ -226,9 +271,33 @@ public:
   }
 };
 
-ostream &operator<<(ostream &os, const Matrix &M);
-istream &operator>>(istream &is, Matrix &M);
-inline FloatMul operator*(float x, const Matrix &M) {return {M, x};}
+inline FloatMul operator*(float x, const Matrix &M) { return {M, x}; }
 
-Matrix operator+(Matrix &&a, const Matrix &b);
-Matrix operator+(const Matrix &a, const Matrix &b);
+inline ostream &operator<<(ostream &os, const Matrix &M) {
+  for (int i = 0; i < M.rows(); i++) {
+    for (int j = 0; j < M.cols(); j++)
+      os << M.at(i, j) << " ";
+    os << endl;
+  }
+
+  return os;
+}
+
+inline istream &operator>>(istream &is, Matrix &M) {
+  for (int i = 0; i < M.rows(); i++)
+    for (int j = 0; j < M.cols(); j++)
+      is >> M(i, j);
+
+  return is;
+}
+
+inline Matrix operator+(Matrix &&a, const Matrix &b) {
+  a += b;
+  return std::move(a);
+}
+
+inline Matrix operator+(const Matrix &a, const Matrix &b) {
+  Matrix r(a);
+  r += b;
+  return r;
+}
