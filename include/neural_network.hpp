@@ -35,6 +35,7 @@ public:
 	  w.reserve(layers);
 	  b.reserve(layers);
 
+		// Las primeras matrices de los vectores de pesos y sesgos son matrices vacías
 		w.push_back(Matrix(0, 0));
 		b.push_back(Matrix(0, 0));
 
@@ -76,7 +77,11 @@ public:
 		return layer_output[layers - 1];
 	}
 
-	// Idéntico a eval, solo que devuelve valores de la capa oculta
+	// Idéntico a eval, solo que devuelve valores de la capa oculta.
+	// layer_output contiene la salida de cada capa, mientras que layer_input contiene
+	// la salida de cada capa antes de aplicar la función de activación.
+	// Se asume que layer_input y layer_output están inicializados y tienen tamaños
+	// idénticos a los de b.
 	void eval_with_layers(const Matrix &input, vector<Matrix> &layer_output, vector<Matrix> &layer_input) const {
 		layer_output[0] = layer_input[0] = input;
 
