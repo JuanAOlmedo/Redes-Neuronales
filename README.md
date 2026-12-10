@@ -31,3 +31,8 @@ Matrix probs = net.eval(x); // evaluación de una instancia
 - jmlb (2017). [Derivation of the Gradient of the cross-entropy Loss](https://jmlb.github.io/ml/2017/12/26/Calculate_Gradient_Softmax/).
 - Heiland-Allen, C. (2017). [Approximating hyperbolic tangent](https://mathr.co.uk/blog/2017-09-06_approximating_hyperbolic_tangent.html). mathr.
 - Wikipedia. [Softmax function: Numerical algorithms](https://en.wikipedia.org/wiki/Softmax_function#Numerical_algorithms).
+
+## Uso de IA
+El archivo `show.py` está totalmente escrito con GPT de OpenAI. Durante el proceso consulté Claude de Anthropic
+en ciertos puntos teóricos y de optimización particulares, tomando códigoen algunos puntos de `matrix.hpp`.
+El diseño y el resto de implementación son míos.
