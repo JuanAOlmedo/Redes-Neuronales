@@ -115,12 +115,12 @@ public:
       }
     } else {
       for (int i = 0; i < r; i++) {
-        float a = M.b.v[i * c];
+        float a = M.b.v[i * M.b.c];
         for (int j = 0; j < M.c.c; j++)
           v[i * M.c.c + j] = a * M.c.v[j];
 
         for (int k = 1; k < M.b.c; k++) {
-          float a = M.b.v[i * c + k];
+          float a = M.b.v[i * M.b.c + k];
           for (int j = 0; j < M.c.c; j++)
             v[i * M.c.c + j] += a * M.c.v[k * M.c.c + j];
         }

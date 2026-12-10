@@ -140,7 +140,7 @@ void train_digits(NeuralNetwork<true, true> &n) {
 
     int i = 0;
     while (std::getline(ss, campo, ',')) {
-      x(i, 0) = std::stoi(campo);
+      x(i, 0) = std::stoi(campo) / 255.0 - 0.5;
       i++;
     }
 
@@ -148,21 +148,13 @@ void train_digits(NeuralNetwork<true, true> &n) {
     Y.push_back(y);
   }
 
-  n.train(X, Y, 30, 0.005);
+  n.train(X, Y, 25, 0.005);
 
   std::ofstream weights("weights");
   n.save_weights(weights);
 }
 
-int main() {
-  NeuralNetwork<true, true> n({900, 128, 128, 10});
-  n.set_convolusion_params(32, 32);
-
-  // Elegir entre hacer el entrenamiento desde cero o usar los pesos ya generados
-  // train_digits(n);
-  std::ifstream weights("weights");
-  n.load_weights(weights);
-
+void test_digits(NeuralNetwork<true, true> &n) {
   vector<Matrix> Xt, Yt;
 
   std::ifstream test("mnist_test.csv");
@@ -178,7 +170,7 @@ int main() {
 
     int i = 0;
     while (std::getline(ss, campo, ',')) {
-      x(i, 0) = std::stoi(campo);
+      x(i, 0) = std::stoi(campo) / 255.0 - 0.5;
       i++;
     }
 
@@ -187,7 +179,7 @@ int main() {
   }
 
   auto res = n.eval(Xt);
-  std::ofstream out("datos3.csv");
+  // std::ofstream out("datos3.csv");
 
   int aciertos = 0;
 
@@ -207,10 +199,62 @@ int main() {
     if (real == pred)
       aciertos++;
 
-    out << real;
+    /*out << real;
+    for (int j = 0; j < 10; j++)
+      out << "," << res[i](j, 0);
+      out << endl;*/
+  }
+  cout << "Accuracy = " << aciertos / (double) Yt.size() << endl;
+}
+
+void predict_digits(NeuralNetwork<true, true> &n) {
+  vector<Matrix> Xt;
+
+  std::ifstream test("predict.csv");
+
+  std::string linea;
+  while (std::getline(test, linea)) {
+    Matrix x(1024, 1);
+    std::stringstream ss(linea);
+    std::string campo;
+
+    int i = 0;
+    while (std::getline(ss, campo, ',')) {
+      x(i, 0) = std::stoi(campo) / 255.0 - 0.5;
+      i++;
+    }
+
+    Xt.push_back(x);
+  }
+
+  auto res = n.eval(Xt);
+  std::ofstream out("res.csv");
+
+  for (size_t i = 0; i < res.size(); i++) {
+    int pred = 0;
+
     for (int j = 1; j < 10; j++)
+      if (res[i](j, 0) > res[i](pred, 0))
+        pred = j;
+
+    out << pred;
+    for (int j = 0; j < 10; j++)
       out << "," << res[i](j, 0);
     out << endl;
   }
-  cout << "Accuracy = " << aciertos / (double) Yt.size() << endl;
+}
+
+int main() {
+  NeuralNetwork<true, true> n({900, 128, 128, 10});
+  n.set_convolusion_params(32, 32);
+
+  // Elegir entre hacer el entrenamiento desde cero o usar los pesos ya generados
+  // train_digits(n);
+  std::ifstream weights("weights");
+  n.load_weights(weights);
+
+  // Ver accuracy de la red en el conjunto de test
+  // test_digits(n);
+
+  predict_digits(n);
 }
