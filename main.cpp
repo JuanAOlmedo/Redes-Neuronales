@@ -4,10 +4,11 @@
 #include <iostream>
 #include <cstdlib>
 #include <fstream>
+#include <sstream>
 
 using namespace std;
 
-// Ejemplo de aprendizaje por representaciones.
+// Ejemplo de aprendizaje de representaciones.
 // Pasar números del 0 al 7 a una representación con 3 valores.
 void representations() {
   NeuralNetwork<true> n({8, 3, 8});
@@ -30,8 +31,9 @@ void representations() {
   	cout << r << endl;
 }
 
-int main() {
-	float min = -1,
+// Aprender una función real en una variable
+void real_function() {
+ 	float min = -1,
 		  max = 1,
 		  points = 40;
 
@@ -45,8 +47,8 @@ int main() {
 	  Matrix in(1, 1);
 		in(0, 0) = x;
 
-    Matrix out(1, 1);
-  	out(0, 0) = x * x * x - x * x + 1;
+     Matrix out(1, 1);
+   	out(0, 0) = x * x * x - x * x + 1;
 		X.push_back(in);
 		Y.push_back(out);
 	}
@@ -71,20 +73,27 @@ int main() {
 
 		out << endl;
 	}
+}
 
-	NeuralNetwork<false> n2({2, 10, 1});
+// Aprender una función real en dos variables
+void real_2d_function() {
+ 	float min = -1,
+		  max = 1,
+		  points = 40;
+ 	NeuralNetwork<false> n2({2, 10, 1});
 
 	vector<Matrix> X2;
 	vector<Matrix> Y2;
 
+	float step = (max - min) / points;
 	for (float x = min; x <= max; x += step) {
 		for (float y = min; y <= max; y += step) {
-      Matrix in(2, 1);
-    	in(0, 0) = x;
-    	in(1, 0) = y;
+       Matrix in(2, 1);
+     	in(0, 0) = x;
+     	in(1, 0) = y;
 
-      Matrix out(1, 1);
-    	out(0, 0) = 1 - x * x - y * y;
+       Matrix out(1, 1);
+     	out(0, 0) = 1 - x * x - y * y;
 
 			X2.push_back(in);
 			Y2.push_back(out);
@@ -101,7 +110,7 @@ int main() {
 		res2.push_back(n2.eval(X2));
 	}
 
-	i = 0;
+	unsigned i = 0;
 	for (double x = min; x <= max; x += step) {
 		for (float y = min; y <= max; y += step, i++) {
 			out2 << x << "," << y << "," << 1 - x * x - y * y;
@@ -112,4 +121,87 @@ int main() {
 			out2 << endl;
 		}
 	}
+}
+
+int main() {
+  NeuralNetwork<true, true> n({900, 128, 128, 10});
+  n.set_convolusion_params(32, 32);
+
+  vector<Matrix> X, Y;
+
+  std::ifstream train("mnist_train.csv");
+
+  std::string linea;
+
+  while (std::getline(train, linea)) {
+    Matrix x(1024, 1), y(10, 1);
+    std::stringstream ss(linea);
+    std::string campo;
+    std::getline(ss, campo, ',');
+    int label = std::stoi(campo);
+    y(label, 0) = 1;
+
+    int i = 0;
+    while (std::getline(ss, campo, ',')) {
+      x(i, 0) = std::stoi(campo);
+      i++;
+    }
+
+    X.push_back(x);
+    Y.push_back(y);
+  }
+  vector<Matrix> Xr(X.begin(), X.begin() + 10000);
+  vector<Matrix> Yr(Y.begin(), Y.begin() + 10000);
+
+  n.train(Xr, Yr, 50, 0.01);
+
+  /*
+  vector<Matrix> Xt, Yt;
+
+  std::ifstream test("mnist_test.csv");
+
+  while (std::getline(train, linea)) {
+    Matrix x(1024, 1), y(10, 1);
+    std::stringstream ss(linea);
+    std::string campo;
+    std::getline(ss, campo, ',');
+    int label = std::stoi(campo);
+    y(label, 0) = 1;
+
+    int i = 0;
+    while (std::getline(ss, campo, ',')) {
+      x(i, 0) = std::stoi(campo);
+      i++;
+    }
+
+    Xt.push_back(x);
+    Yt.push_back(y);
+    }*/
+
+  vector<Matrix> Xt(X.begin() + 11000, X.begin() + 12000);
+  vector<Matrix> Yt(Y.begin() + 11000, Y.begin() + 12000);
+  auto res = n.eval(Xt);
+
+  int aciertos = 0;
+
+  for (size_t i = 0; i < res.size(); i++) {
+    int pred = 0;
+
+    for (int j = 1; j < 10; j++)
+      if (res[i](j, 0) > res[i](pred, 0))
+        pred = j;
+
+    int real = 0;
+
+    for (int j = 1; j < 10; j++)
+      if (Yt[i](j, 0) > Yt[i](real, 0))
+        real = j;
+
+    if (real == pred)
+      aciertos++;
+  }
+  cout << "Accuracy = " << aciertos / (double) Yt.size() << endl;
+
+  for (int i = 0; i < 20; i ++)
+    cout << Yt[i] << endl << res[i] << endl;
 }

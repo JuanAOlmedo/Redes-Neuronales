@@ -55,8 +55,11 @@ public:
 
   Matrix &operator=(const Sub &M) {
 #if CHECK_OPS > 0
-    if (r != M.b.r || c != M.b.c || r != M.c.r || c != M.c.c)
+    if (r != M.b.r || c != M.b.c || r != M.c.r || c != M.c.c) {
+      cerr << r << " " << c << " " << M.b.r << " " << M.b.c << " " << M.c.r
+           << " " << M.c.c << endl;
       throw runtime_error("Matrices no conformantes");
+    }
 #endif
 
     for (int i = 0; i < r; i++)
@@ -105,7 +108,6 @@ public:
     return *this;
   }
 
-
   // Hace que todos los elementos de la matriz sumen 1
   Matrix &normalize() {
     float sum = 0;
@@ -138,8 +140,11 @@ public:
 
   float &operator()(int row, int col) {
 #if CHECK_OPS > 0
-    if (row >= r || col >= c || row < 0 || col < 0)
+    if (row >= r || col >= c || row < 0 || col < 0) {
+      cerr << "Accedido: " << row << " " << col << endl;
+      cerr << "Dimensiones: " << r << "x" << c << endl;
       throw runtime_error("Error de acceso");
+    }
 #endif
 
     return v[row * c + col];
@@ -147,8 +152,11 @@ public:
 
   float operator()(int row, int col) const {
 #if CHECK_OPS > 0
-    if (row >= r || col >= c || row < 0 || col < 0)
+    if (row >= r || col >= c || row < 0 || col < 0) {
+      cerr << "Accedido: " << row << " " << col << endl;
+      cerr << "Dimensiones: " << r << "x" << c << endl;
       throw runtime_error("Error de acceso");
+    }
 #endif
 
     return v[row * c + col];
@@ -156,8 +164,11 @@ public:
 
   float at(int row, int col) const {
 #if CHECK_OPS > 0
-    if (row >= r || col >= c || row < 0 || col < 0)
+    if (row >= r || col >= c || row < 0 || col < 0) {
+      cerr << "Accedido: " << row << " " << col << endl;
+      cerr << "Dimensiones: " << r << "x" << c << endl;
       throw runtime_error("Error de acceso");
+    }
 #endif
 
     return v[row * c + col];

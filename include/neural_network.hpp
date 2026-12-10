@@ -11,7 +11,7 @@
 
 using namespace std;
 
-template <bool classifier, typename Activation = TanH>
+template <bool classifier, bool convolusion_layer = false, typename Activation = TanH>
 requires Function<Activation>
 class NeuralNetwork {
 private:
@@ -24,11 +24,13 @@ private:
 
 	vector<Matrix> w;
 	vector<Matrix> b;
+	Matrix c;
+	int conv_rows, conv_cols;
 
 	default_random_engine generator;
 public:
 	explicit NeuralNetwork(vector<int> network_dimensions, unsigned seed = 1)
-	  : network_dimensions(network_dimensions), generator(seed) {
+	  : network_dimensions(network_dimensions), generator(seed), c(3, 3) {
 	  layers = network_dimensions.size();
 		assert(layers >= 2);
 
@@ -48,6 +50,11 @@ public:
 	void set_weights(const vector<Matrix> &new_w, const vector<Matrix> &new_b) {
 		w = new_w;
 		b = new_b;
+	}
+
+	void set_convolusion_params(int rows, int cols) {
+	  conv_rows = rows;
+		conv_cols = cols;
 	}
 
 	// Devuelve el resultado que predice la red para un conjunto de entradas
@@ -83,7 +90,27 @@ public:
 	// Se asume que layer_input y layer_output están inicializados y tienen tamaños
 	// idénticos a los de b.
 	void eval_with_layers(const Matrix &input, vector<Matrix> &layer_output, vector<Matrix> &layer_input) const {
-		layer_output[0] = layer_input[0] = input;
+	  if (convolusion_layer) {
+			Matrix conv_input((conv_rows - 2) * (conv_cols - 2), 1);
+
+			for (int i = 0; i < conv_rows - 2; i++) {
+			  for (int j = 0; j < conv_rows - 2; j++) {
+					float acc = 0;
+
+					for (int k = 0; k < 3; k++)
+					  for (int l = 0; l < 3; l++)
+							acc += input((i + k) * conv_rows + j + l, 0) * c(k, l);
+
+					conv_input(i * (conv_rows - 2) + j, 0) = acc;
+				}
+			}
+
+			layer_output[0] = layer_input[0] = conv_input;
+			for (int j = 0; j < network_dimensions[0]; j++)
+        layer_output[0](j, 0) = Activation{}(layer_input[0](j, 0));
+		} else {
+  		layer_output[0] = layer_input[0] = input;
+		}
 
 		for (int layer = 1; layer < layers; layer++) {
 			layer_input[layer] = w[layer] * layer_output[layer - 1] + b[layer];
@@ -125,7 +152,14 @@ public:
 
       for (int i = 0; i < network_dimensions[layer]; i++)
   			b[layer](i, 0) = u(generator);
+
 		}
+
+		uniform_real_distribution<float> u(-0.5, 0.5);
+
+		for (int i = 0; i < 3; i++)
+      for (int j = 0; j < 3; j++)
+   			c(i, j) = u(generator);
  	}
 
 	// Entrena la red en base a un conjunto de datos con el valor esperado
@@ -143,10 +177,8 @@ public:
 		// Matrices de derivadas de cada peso (deltas), para cada capa.
 		vector<Matrix> delta;
 		delta.reserve(layers);
-		// La primera capa no tiene matriz así que la inicializamos como una matriz vacía.
-		delta.push_back(Matrix(0, 0));
 
-		for (int layer = 1; layer < layers; layer++)
+		for (int layer = 0; layer < layers; layer++)
 		  delta.push_back(Matrix(1, network_dimensions[layer]));
 
 		// Hacemos que los vectores de salida y entrada tengan en un principio la misma
@@ -168,9 +200,14 @@ public:
 				eval_with_layers(x, layer_output, layer_input);
 
 				// Cómputo de derivadas
-				delta[layers - 1] = layer_output[layers - 1] - Y[m];
+				for (int i = 0; i < network_dimensions[layers - 1]; i++)
+  				delta[layers - 1](0, i) = layer_output[layers - 1](i, 0) - Y[m](i, 0);
 
-				for (int layer = layers - 2; layer > 0; layer--) {
+				// No es necesario calcular los deltas de la primera capa a no ser que
+				// haya una capa de convolusión más atrás.
+				int limit = convolusion_layer ? 0 : 1;
+
+				for (int layer = layers - 2; layer >= limit; layer--) {
   				delta[layer] = delta[layer + 1] * w[layer + 1];
 
 					for (int i = 0; i < network_dimensions[layer]; i++)
@@ -183,7 +220,24 @@ public:
     				for (int j = 0; j < network_dimensions[layer - 1]; j++)
   						w[layer](i, j) -= nabla * delta[layer](0, i) * layer_output[layer - 1](j, 0);
 
-          b[layer] -= nabla * delta[layer];
+  				for (int i = 0; i < network_dimensions[layer]; i++)
+            b[layer](i, 0) -= nabla * delta[layer](0, i);
+				}
+
+				if (convolusion_layer) {
+				  Matrix conv_delta(3, 3);
+
+					for (int i = 0; i < conv_rows - 2; i++) {
+  					for (int j = 0; j < conv_cols - 2; j++) {
+              double d = delta[0](0, i * (conv_cols - 2) + j);
+
+              for (int k = 0; k < 3; k++)
+                for (int l = 0; l < 3; l++)
+                 	conv_delta(k, l) += x((i + k) * conv_cols + j + l, 0) * d;
+            }
+          }
+
+					c -= nabla * conv_delta;
 				}
 			}
 		}
