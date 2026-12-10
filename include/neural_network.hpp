@@ -12,7 +12,7 @@
 
 using namespace std;
 
-template <bool classifier, bool convolusion_layer = false, typename Activation = TanH>
+template <bool classifier, bool convolution_layer = false, typename Activation = TanH>
 requires Function<Activation>
 class NeuralNetwork {
 private:
@@ -53,7 +53,7 @@ public:
 		b = new_b;
 	}
 
-	void set_convolusion_params(int rows, int cols) {
+	void set_convolution_params(int rows, int cols) {
 	  conv_rows = rows;
 		conv_cols = cols;
 	}
@@ -91,7 +91,7 @@ public:
 	// Se asume que layer_input y layer_output están inicializados y tienen tamaños
 	// idénticos a los de b.
 	void eval_with_layers(const Matrix &input, vector<Matrix> &layer_output, vector<Matrix> &layer_input) const {
-	  if (convolusion_layer) {
+	  if (convolution_layer) {
 			Matrix conv_input((conv_rows - 2) * (conv_cols - 2), 1);
 
 			for (int i = 0; i < conv_rows - 2; i++) {
@@ -205,8 +205,8 @@ public:
   				delta[layers - 1](0, i) = layer_output[layers - 1](i, 0) - Y[m](i, 0);
 
 				// No es necesario calcular los deltas de la primera capa a no ser que
-				// haya una capa de convolusión más atrás.
-				int limit = convolusion_layer ? 0 : 1;
+				// haya una capa de convolución más atrás.
+				int limit = convolution_layer ? 0 : 1;
 
 				for (int layer = layers - 2; layer >= limit; layer--) {
   				delta[layer] = delta[layer + 1] * w[layer + 1];
@@ -225,7 +225,7 @@ public:
             b[layer](i, 0) -= nabla * delta[layer](0, i);
 				}
 
-				if (convolusion_layer) {
+				if (convolution_layer) {
 				  Matrix conv_delta(3, 3);
 
 					for (int i = 0; i < conv_rows - 2; i++) {

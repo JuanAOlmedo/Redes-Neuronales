@@ -246,7 +246,7 @@ void predict_digits(NeuralNetwork<true, true> &n) {
 
 int main() {
   NeuralNetwork<true, true> n({900, 128, 128, 10});
-  n.set_convolusion_params(32, 32);
+  n.set_convolution_params(32, 32);
 
   // Elegir entre hacer el entrenamiento desde cero o usar los pesos ya generados
   // train_digits(n);

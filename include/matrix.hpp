@@ -10,6 +10,7 @@ struct Sub;
 #include <cmath>
 #include <iostream>
 #include <vector>
+#include <algorithm>
 
 #define CHECK_OPS 0
 
