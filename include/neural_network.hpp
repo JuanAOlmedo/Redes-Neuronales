@@ -6,8 +6,9 @@
 #include <ctime>
 #include <random>
 #include <vector>
+#include <fstream>
 
-#define SHUFFLE_WAIT 50
+#define SHUFFLE_WAIT 10
 
 using namespace std;
 
@@ -241,5 +242,23 @@ public:
 				}
 			}
 		}
+	}
+
+	void save_weights(ofstream &out) {
+	  out << c << endl;
+
+		for (int layer = 1; layer < layers; layer++) {
+		  out << b[layer] << endl;
+			out << w[layer] << endl;
+		}
+	}
+
+	void load_weights(ifstream &in) {
+    in >> c;
+
+    for (int layer = 1; layer < layers; layer++) {
+      in >> b[layer];
+     	in >> w[layer];
+    }
 	}
 };

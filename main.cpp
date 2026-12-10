@@ -123,10 +123,7 @@ void real_2d_function() {
 	}
 }
 
-int main() {
-  NeuralNetwork<true, true> n({900, 128, 128, 10});
-  n.set_convolusion_params(32, 32);
-
+void train_digits(NeuralNetwork<true, true> &n) {
   vector<Matrix> X, Y;
 
   std::ifstream train("mnist_train.csv");
@@ -150,17 +147,28 @@ int main() {
     X.push_back(x);
     Y.push_back(y);
   }
-  vector<Matrix> Xr(X.begin(), X.begin() + 10000);
-  vector<Matrix> Yr(Y.begin(), Y.begin() + 10000);
 
-  n.train(Xr, Yr, 50, 0.01);
+  n.train(X, Y, 30, 0.005);
 
-  /*
+  std::ofstream weights("weights");
+  n.save_weights(weights);
+}
+
+int main() {
+  NeuralNetwork<true, true> n({900, 128, 128, 10});
+  n.set_convolusion_params(32, 32);
+
+  // Elegir entre hacer el entrenamiento desde cero o usar los pesos ya generados
+  // train_digits(n);
+  std::ifstream weights("weights");
+  n.load_weights(weights);
+
   vector<Matrix> Xt, Yt;
 
   std::ifstream test("mnist_test.csv");
 
-  while (std::getline(train, linea)) {
+  std::string linea;
+  while (std::getline(test, linea)) {
     Matrix x(1024, 1), y(10, 1);
     std::stringstream ss(linea);
     std::string campo;
@@ -176,11 +184,10 @@ int main() {
 
     Xt.push_back(x);
     Yt.push_back(y);
-    }*/
+  }
 
-  vector<Matrix> Xt(X.begin() + 11000, X.begin() + 12000);
-  vector<Matrix> Yt(Y.begin() + 11000, Y.begin() + 12000);
   auto res = n.eval(Xt);
+  std::ofstream out("datos3.csv");
 
   int aciertos = 0;
 
@@ -199,9 +206,11 @@ int main() {
 
     if (real == pred)
       aciertos++;
+
+    out << real;
+    for (int j = 1; j < 10; j++)
+      out << "," << res[i](j, 0);
+    out << endl;
   }
   cout << "Accuracy = " << aciertos / (double) Yt.size() << endl;
-
-  for (int i = 0; i < 20; i ++)
-    cout << Yt[i] << endl << res[i] << endl;
 }

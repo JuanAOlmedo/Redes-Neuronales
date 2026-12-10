@@ -4,3 +4,4 @@ a.out*
 .clangd
 *.o
 neural_networks
+mnist_*.csv
