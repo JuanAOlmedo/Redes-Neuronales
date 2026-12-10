@@ -1,7 +1,7 @@
 CXX      := g++
 
 CXXFLAGS := -std=c++23 -Wall -Wextra -Wpedantic \
-            -O3 -fno-omit-frame-pointer \
+            -O3 -mcpu=native -DNDEBUG -fno-omit-frame-pointer \
             -Iinclude -Iexternal -g
 
 CORE_SRC := \

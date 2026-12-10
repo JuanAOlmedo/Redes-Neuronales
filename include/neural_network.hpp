@@ -31,7 +31,7 @@ private:
 	default_random_engine generator;
 public:
 	explicit NeuralNetwork(vector<int> network_dimensions, unsigned seed = 1)
-	  : network_dimensions(network_dimensions), generator(seed), c(3, 3) {
+	  : network_dimensions(network_dimensions), c(3, 3), generator(seed) {
 	  layers = network_dimensions.size();
 		assert(layers >= 2);
 
@@ -95,7 +95,7 @@ public:
 			Matrix conv_input((conv_rows - 2) * (conv_cols - 2), 1);
 
 			for (int i = 0; i < conv_rows - 2; i++) {
-			  for (int j = 0; j < conv_rows - 2; j++) {
+			  for (int j = 0; j < conv_cols - 2; j++) {
 					float acc = 0;
 
 					for (int k = 0; k < 3; k++)

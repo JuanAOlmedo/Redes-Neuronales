@@ -76,12 +76,54 @@ public:
       throw runtime_error("Matrices no conformantes");
 #endif
 
-    for (int i = 0; i < r; i++) {
-      for (int j = 0; j < c; j++) {
-        v[i * c + j] = M.b(i, j);
+    if (c == 1) {
+      for (int i = 0; i < r; i++) {
+        v[i] = M.b.v[i];
 
-        for (int k = 0; k < M.c.b.c; k++)
-          v[i * c + j] = std::fma(M.c.b(i, k), M.c.c(k, j), v[i * c + j]);
+        for (int k = 0; k < M.c.b.c; k++) {
+#pragma clang fp reassociate(on)
+          v[i] += M.c.b.v[i * M.c.b.c + k] * M.c.c.v[k];
+        }
+      }
+    } else {
+      for (int i = 0; i < r; i++) {
+        for (int j = 0; j < c; j++) {
+          v[i * c + j] = M.b(i, j);
+
+          for (int k = 0; k < M.c.b.c; k++)
+            v[i * c + j] = std::fma(M.c.b(i, k), M.c.c(k, j), v[i * c + j]);
+        }
+      }
+    }
+
+    return *this;
+  }
+
+  Matrix &operator=(const Mul &M) {
+#if CHECK_OPS > 0
+    if (r != M.b.r || c != M.c.c || M.b.c != M.c.r)
+      throw runtime_error("Matrices no conformantes");
+#endif
+
+    if (c == 1) {
+      for (int i = 0; i < r; i++) {
+        v[i] = 0;
+        for (int k = 0; k < M.b.c; k++) {
+#pragma clang fp reassociate(on)
+          v[i] += M.b.v[i * M.b.c + k] * M.c.v[k];
+        }
+      }
+    } else {
+      for (int i = 0; i < r; i++) {
+        float a = M.b.v[i * c];
+        for (int j = 0; j < M.c.c; j++)
+          v[i * M.c.c + j] = a * M.c.v[j];
+
+        for (int k = 1; k < M.b.c; k++) {
+          float a = M.b.v[i * c + k];
+          for (int j = 0; j < M.c.c; j++)
+            v[i * M.c.c + j] += a * M.c.v[k * M.c.c + j];
+        }
       }
     }
 
@@ -179,14 +221,25 @@ public:
     if (c != B.r)
       throw runtime_error("Matrices no conformantes");
 #endif
-
     Matrix AB(r, B.c);
 
-    for (int i = 0; i < AB.r; i++)
-      for (int j = 0; j < AB.c; j++)
-        for (int k = 0; k < c; k++)
-          AB(i, j) += at(i, k) * B.at(k, j);
-
+    if (B.c == 1) {
+      for (int i = 0; i < r; i++) {
+        float acc = 0;
+        for (int k = 0; k < c; k++) {
+#pragma clang fp reassociate(on)
+          acc += v[i * c + k] * B.v[k];
+        }
+        AB.v[i] = acc;
+      }
+    } else {
+      for (int i = 0; i < r; i++)
+        for (int k = 0; k < c; k++) {
+          float a = v[i * c + k];
+          for (int j = 0; j < B.c; j++)
+            AB.v[i * B.c + j] += a * B.v[k * B.c + j];
+        }
+    }
     return AB;
   }
 
@@ -213,7 +266,7 @@ public:
     Matrix M = *this;
 
     for (size_t i = 0; i < v.size(); i++)
-      M.v[i] += B.v[i];
+      M.v[i] -= B.v[i];
 
     return M;
   }
@@ -224,12 +277,12 @@ public:
       throw runtime_error("Matrices no conformantes");
 #endif
 
-    Matrix M(B.r, C.c);
+    Matrix M = *this;
 
     for (int i = 0; i < r; i++)
       for (int j = 0; j < c; j++)
         for (int k = 0; k < B.c; k++)
-          M(i, j) = std::fma(B.at(i, k), C.at(k, j), M(i, j));
+          M(i, j) += B.at(i, k) * C.at(k, j);
 
     return M;
   }
@@ -252,7 +305,7 @@ public:
     for (int i = 0; i < r; i++)
       for (int j = 0; j < c; j++)
         for (int k = 0; k < M.b.c; k++)
-          v[i * c + j] = std::fma(M.b.at(i, k), M.c.at(k, j), v[i * c + j]);
+          v[i * c + j] += M.b.at(i, k) * M.c.at(k, j);
 
     return *this;
   }
