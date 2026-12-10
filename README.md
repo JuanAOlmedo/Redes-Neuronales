@@ -34,5 +34,5 @@ Matrix probs = net.eval(x); // evaluación de una instancia
 
 ## Uso de IA
 El archivo `show.py` está totalmente escrito con GPT de OpenAI. Durante el proceso consulté Claude de Anthropic
-en ciertos puntos teóricos y de optimización particulares, tomando códigoen algunos puntos de `matrix.hpp`.
+en ciertos puntos teóricos y de optimización particulares, tomando código en algunos puntos de `matrix.hpp`.
 El diseño y el resto de implementación son míos.
