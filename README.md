@@ -1,5 +1,5 @@
 # Redes neuronales
-Implementación de una biblioteca para crear y entrenar redes neuronales, escrita en C++ para CPUs sin usar código externo
+Implementación de una biblioteca para crear y entrenar redes neuronales, escrita en C++ para CPUs sin usar código externo.
 Incluye una biblioteca simple para hacer operaciones con matrices y la implementación del algoritmo de Backpropagation.
 
 Soporta crear redes neuronales arbitrarias, con cualquier cantidad de capas y neuronas, especificar su función
