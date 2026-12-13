@@ -33,6 +33,6 @@ Matrix probs = net.eval(x); // evaluación de una instancia
 - Wikipedia. [Softmax function: Numerical algorithms](https://en.wikipedia.org/wiki/Softmax_function#Numerical_algorithms).
 
 ## Uso de IA
-El archivo `show.py` está totalmente escrito con GPT de OpenAI. Durante el proceso consulté Claude de Anthropic
-en ciertos puntos teóricos y de optimización particulares, tomando código en algunos puntos de `matrix.hpp`.
+El archivo `show.py` está totalmente escrito con GPT de OpenAI y Claude de Anthropic. Durante el proceso consulté Claude de Anthropic en ciertos puntos teóricos y de optimización particulares, tomando código en algunos puntos de `matrix.hpp`
+(en particular, en la función mul y las que hacen operaciones análogas a multiplicaciones).
 El diseño y el resto de implementación son míos.

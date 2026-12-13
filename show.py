@@ -1,15 +1,17 @@
-import tkinter as tk
-from tkinter import messagebox
-from PIL import Image, ImageDraw
 import csv
 import subprocess
+import tkinter as tk
+from tkinter import messagebox
+
+import numpy as np
+from PIL import Image, ImageDraw
 
 CANVAS_SIZE = 280
-BRUSH_SIZE = 10
+BRUSH_SIZE = 24
 INPUT_SIZE = 32
 
-class DigitRecognizer:
 
+class DigitRecognizer:
     def __init__(self, root):
         self.root = root
         self.root.title("MNIST Digit Recognizer")
@@ -17,9 +19,7 @@ class DigitRecognizer:
         self.root.resizable(False, True)
         self.prediction_timer = None
 
-        self.image = Image.new(
-            "L", (CANVAS_SIZE, CANVAS_SIZE), 0
-        )
+        self.image = Image.new("L", (CANVAS_SIZE, CANVAS_SIZE), 0)
         self.draw = ImageDraw.Draw(self.image)
 
         self.last_x = None
@@ -31,7 +31,7 @@ class DigitRecognizer:
             height=CANVAS_SIZE,
             bg="black",
             cursor="pencil",
-            highlightthickness=0
+            highlightthickness=0,
         )
         self.canvas.pack(pady=10)
 
@@ -41,25 +41,15 @@ class DigitRecognizer:
         buttons = tk.Frame(root)
         buttons.pack(pady=15)
 
-        tk.Button(
-            buttons,
-            text="Clear",
-            width=12,
-            command=self.clear
-        ).pack(side=tk.LEFT, padx=5)
-
-        tk.Button(
-            buttons,
-            text="Recognize",
-            width=12,
-            command=self.recognize
-        ).pack(side=tk.LEFT, padx=5)
-
-        self.result = tk.Label(
-            root,
-            text="Draw a digit!",
-            font=("Arial", 18, "bold")
+        tk.Button(buttons, text="Clear", width=12, command=self.clear).pack(
+            side=tk.LEFT, padx=5
         )
+
+        tk.Button(buttons, text="Recognize", width=12, command=self.recognize).pack(
+            side=tk.LEFT, padx=5
+        )
+
+        self.result = tk.Label(root, text="Draw a digit!", font=("Arial", 18, "bold"))
         self.result.pack(pady=10)
 
         self.probabilities = tk.Frame(root)
@@ -71,16 +61,9 @@ class DigitRecognizer:
             row = tk.Frame(self.probabilities)
             row.pack(fill=tk.X, pady=2)
 
-            tk.Label(
-                row, text=str(i), width=3
-            ).pack(side=tk.LEFT)
+            tk.Label(row, text=str(i), width=3).pack(side=tk.LEFT)
 
-            label = tk.Label(
-                row,
-                text="--",
-                width=10,
-                anchor="e"
-            )
+            label = tk.Label(row, text="--", width=10, anchor="e")
             label.pack(side=tk.RIGHT)
 
             self.probability_labels.append(label)
@@ -91,40 +74,30 @@ class DigitRecognizer:
 
         if self.last_x is not None:
             self.canvas.create_line(
-                self.last_x, self.last_y, x, y,
+                self.last_x,
+                self.last_y,
+                x,
+                y,
                 fill="white",
                 width=BRUSH_SIZE,
                 capstyle=tk.ROUND,
-                smooth=True
+                smooth=True,
             )
 
-            self.draw.line(
-                (self.last_x, self.last_y, x, y),
-                fill=255,
-                width=BRUSH_SIZE
-            )
+            self.draw.line((self.last_x, self.last_y, x, y), fill=255, width=BRUSH_SIZE)
 
         self.canvas.create_oval(
-            x-r, y-r, x+r, y+r,
-            fill="white",
-            outline="white"
+            x - r, y - r, x + r, y + r, fill="white", outline="white"
         )
 
-        self.draw.ellipse(
-            (x-r, y-r, x+r, y+r),
-            fill=255
-        )
+        self.draw.ellipse((x - r, y - r, x + r, y + r), fill=255)
 
         self.last_x = x
         self.last_y = y
         if self.prediction_timer is not None:
             self.root.after_cancel(self.prediction_timer)
 
-        self.prediction_timer = self.root.after(
-            100,
-            self.recognize
-        )
-
+        self.prediction_timer = self.root.after(100, self.recognize)
 
     def reset_position(self, event):
         self.last_x = None
@@ -133,9 +106,7 @@ class DigitRecognizer:
     def clear(self):
         self.canvas.delete("all")
 
-        self.image = Image.new(
-            "L", (CANVAS_SIZE, CANVAS_SIZE), 0
-        )
+        self.image = Image.new("L", (CANVAS_SIZE, CANVAS_SIZE), 0)
         self.draw = ImageDraw.Draw(self.image)
 
         self.result.config(text="Draw a digit!")
@@ -148,27 +119,28 @@ class DigitRecognizer:
 
     def preprocess(self):
         bbox = self.image.getbbox()
-
         if bbox is None:
             return None
 
         digit = self.image.crop(bbox)
 
-        # Redimensionar manteniendo proporciones
-        digit.thumbnail(
-            (28, 28),
-            Image.Resampling.LANCZOS
+        # Lado mayor = 20 px, como en MNIST
+        scale = 20 / max(digit.size)
+        digit = digit.resize(
+            (max(1, round(digit.width * scale)), max(1, round(digit.height * scale))),
+            Image.Resampling.LANCZOS,
         )
 
-        # Centrar en una imagen de 32x32
-        output = Image.new(
-            "L", (INPUT_SIZE, INPUT_SIZE), 0
-        )
+        # Centro de masa del dígito
+        a = np.asarray(digit, dtype=float)
+        ys, xs = np.indices(a.shape)
+        cx = (xs * a).sum() / a.sum()
+        cy = (ys * a).sum() / a.sum()
 
-        x = (INPUT_SIZE - digit.width) // 2
-        y = (INPUT_SIZE - digit.height) // 2
-
-        output.paste(digit, (x, y))
+        # Llevar el centro de masa al centro de la imagen
+        center = (INPUT_SIZE - 1) / 2
+        output = Image.new("L", (INPUT_SIZE, INPUT_SIZE), 0)
+        output.paste(digit, (round(center - cx), round(center - cy)))
 
         return output
 
@@ -181,10 +153,7 @@ class DigitRecognizer:
 
     def run_prediction(self):
         subprocess.run(
-            ["./neural_networks"],
-            check=True,
-            capture_output=True,
-            text=True
+            ["./neural_networks"], check=True, capture_output=True, text=True
         )
 
     def read_result(self):
@@ -202,10 +171,7 @@ class DigitRecognizer:
         processed = self.preprocess()
 
         if processed is None:
-            messagebox.showwarning(
-                "Empty canvas",
-                "Please draw a digit first."
-            )
+            messagebox.showwarning("Empty canvas", "Please draw a digit first.")
             return
 
         try:
@@ -219,24 +185,14 @@ class DigitRecognizer:
             prediction, probabilities = self.read_result()
 
             # Mostrar predicción
-            self.result.config(
-                text=f"Prediction: {prediction}"
-            )
+            self.result.config(text=f"Prediction: {prediction}")
 
             # Mostrar probabilidades
-            for label, probability in zip(
-                self.probability_labels,
-                probabilities
-            ):
-                label.config(
-                    text=f"{probability * 100:.2f}%"
-                )
+            for label, probability in zip(self.probability_labels, probabilities):
+                label.config(text=f"{probability * 100:.2f}%")
 
         except Exception as e:
-            messagebox.showerror(
-                "Prediction error",
-                str(e)
-            )
+            messagebox.showerror("Prediction error", str(e))
 
 
 root = tk.Tk()
