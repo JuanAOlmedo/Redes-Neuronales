@@ -15,7 +15,7 @@ de MNIST.
 Para ejecutar esta interfaz, compilar primero la aplicación con `make`. Es necesario tener instalada la librería
 tkinter de python. Si ya están descargados los pesos (en el archivo `weights`), correr `python3 show.py` para abrir
 la aplicación. Si no, se puede entrenar la red desde cero con el código de ejemplo en `main.cpp` y descargando el
-dataset como CSV. La red con los pesos preentrenados tiene accuracy de 0.98 sobre el conjunto de test.
+dataset como CSV (ejecutando `download-dataset.py`). La red con los pesos preentrenados tiene accuracy de 0.98 sobre el conjunto de test.
 
 ## Ejemplo de uso
 ```c++
