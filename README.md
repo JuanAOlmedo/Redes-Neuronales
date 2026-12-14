@@ -10,7 +10,7 @@ y elegir si aplicar softmax con pérdida de entropía cruzada en la última capa
 Incluye como ejemplo una interfaz en Python que reconoce el dígito escrito en la pantalla, a partir del dataset
 de MNIST.
 
-<img width="612" height="836" alt="Aplicación reconociendo el dígito 3" src="https://github.com/user-attachments/assets/8ce216a0-7ce7-441c-a54d-94fcdc4d8a5c" />
+<img width="612" height="844" alt="Screenshot 2026-12-14 at 11 36 15" src="https://github.com/user-attachments/assets/bc043836-3500-435a-972e-a67575d4ff4f" />
 
 Para ejecutar esta interfaz, compilar primero la aplicación con `make`. Es necesario tener instalada la librería
 tkinter de python. Si ya están descargados los pesos (en el archivo `weights`), correr `python3 show.py` para abrir
