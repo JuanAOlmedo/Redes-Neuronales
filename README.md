@@ -1,6 +1,6 @@
 # Redes neuronales
-Implementación de una biblioteca para usar redes neuronales, sin bibliotecas externas, escrita en C++ para CPUs.
-Incluye una interfaz para hacer operaciones con matrices y la implementación del algoritmo de Backpropagation.
+Implementación de una biblioteca para crear y entrenar redes neuronales, escrita en C++ para CPUs sin usar código externo.
+Incluye una biblioteca simple para hacer operaciones con matrices y la implementación del algoritmo de Backpropagation.
 
 Soporta crear redes neuronales arbitrarias, con cualquier cantidad de capas y neuronas, especificar su función
 de activación (para toda la red, no por capa), usar una capa de convolución al principio (con un filtro 3x3)
@@ -33,6 +33,6 @@ Matrix probs = net.eval(x); // evaluación de una instancia
 - Wikipedia. [Softmax function: Numerical algorithms](https://en.wikipedia.org/wiki/Softmax_function#Numerical_algorithms).
 
 ## Uso de IA
-El archivo `show.py` está totalmente escrito con GPT de OpenAI y Claude de Anthropic. Durante el proceso consulté Claude de Anthropic en ciertos puntos teóricos y de optimización particulares, tomando código en algunos puntos de `matrix.hpp`
+Los archivos `show.py` y `download-dataset.py` (que definen la interfaz visual y cómo descargar el dataset de ejemplo, respectivamente) están totalmente escritos con GPT de OpenAI y Claude de Anthropic. Durante el proceso consulté Claude de Anthropic en ciertos puntos teóricos y de optimización particulares, tomando código en algunos puntos de `matrix.hpp`
 (en particular, en la función mul y las que hacen operaciones análogas a multiplicaciones).
 El diseño y el resto de implementación son míos.
