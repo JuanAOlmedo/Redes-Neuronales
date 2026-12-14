@@ -14,7 +14,7 @@ INPUT_SIZE = 32
 class DigitRecognizer:
     def __init__(self, root):
         self.root = root
-        self.root.title("MNIST Digit Recognizer")
+        self.root.title("Reconocedor de dígitos")
         self.root.geometry("500x650")
         self.root.resizable(False, True)
         self.prediction_timer = None
@@ -41,15 +41,15 @@ class DigitRecognizer:
         buttons = tk.Frame(root)
         buttons.pack(pady=15)
 
-        tk.Button(buttons, text="Clear", width=12, command=self.clear).pack(
+        tk.Button(buttons, text="Borrar", width=12, command=self.clear).pack(
             side=tk.LEFT, padx=5
         )
 
-        tk.Button(buttons, text="Recognize", width=12, command=self.recognize).pack(
+        tk.Button(buttons, text="Reconocer", width=12, command=self.recognize).pack(
             side=tk.LEFT, padx=5
         )
 
-        self.result = tk.Label(root, text="Draw a digit!", font=("Arial", 18, "bold"))
+        self.result = tk.Label(root, text="Dibujá un dígito!", font=("Arial", 18, "bold"))
         self.result.pack(pady=10)
 
         self.probabilities = tk.Frame(root)
@@ -109,7 +109,7 @@ class DigitRecognizer:
         self.image = Image.new("L", (CANVAS_SIZE, CANVAS_SIZE), 0)
         self.draw = ImageDraw.Draw(self.image)
 
-        self.result.config(text="Draw a digit!")
+        self.result.config(text="Dibujá un dígito")
 
         for label in self.probability_labels:
             label.config(text="--")
@@ -171,7 +171,7 @@ class DigitRecognizer:
         processed = self.preprocess()
 
         if processed is None:
-            messagebox.showwarning("Empty canvas", "Please draw a digit first.")
+            messagebox.showwarning("Canvas vacío", "Dibujá un dígito primero.")
             return
 
         try:
@@ -185,14 +185,14 @@ class DigitRecognizer:
             prediction, probabilities = self.read_result()
 
             # Mostrar predicción
-            self.result.config(text=f"Prediction: {prediction}")
+            self.result.config(text=f"Predicción: {prediction}")
 
             # Mostrar probabilidades
             for label, probability in zip(self.probability_labels, probabilities):
                 label.config(text=f"{probability * 100:.2f}%")
 
         except Exception as e:
-            messagebox.showerror("Prediction error", str(e))
+            messagebox.showerror("Error de predicción", str(e))
 
 
 root = tk.Tk()
